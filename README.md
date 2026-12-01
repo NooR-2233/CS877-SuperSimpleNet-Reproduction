@@ -1,3 +1,13 @@
+## CS877 Project Deliverable 2 — Noor Ul Hassan (583080)
+- **Paper:** *No label left behind: a unified surface defect detection model for all supervision regimes* (Rolih et al., JIMS 2025)
+- **Environment:** Ubuntu, PyTorch 2.11.0+cu128, CUDA 12.8, NVIDIA GeForce RTX 5070 Ti (16 GB)
+- **Key Files:**
+  - Loss function (`γ · L_map + L_score`): `train.py` (lines 87–138), `common/loss.py`
+  - Adaptive Noise novelty & ablations: `model/supersimplenet.py`, `run_ablation.py`, `compare_ablation.py`
+  - `pcb4` seed diagnosis: `train_pcb4.py`, `train_pcb4_seed43.py`
+  - Evaluation logs & CSVs: `logs_summary/`, `results_ablation/`, `eval_res/`
+
+
 # SuperSimpleNet
 
 Official implementation of SuperSimpleNet.
