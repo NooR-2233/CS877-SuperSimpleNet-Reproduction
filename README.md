@@ -1,3 +1,6 @@
+- **Upstream Paper Repo:** https://github.com/blaz-r/SuperSimpleNet
+
+
 ## CS877 Project Deliverable 2 — Noor Ul Hassan
 - **Paper:** *No label left behind: a unified surface defect detection model for all supervision regimes* (Rolih et al., JIMS 2025)
 - **Environment:** Ubuntu, PyTorch 2.11.0+cu128, CUDA 12.8, NVIDIA GeForce RTX 5070 Ti (16 GB)
