@@ -21,3 +21,13 @@ def focal_loss(inputs, targets, alpha=-1, gamma=4, reduction="mean"):
         loss = loss.sum()
 
     return loss
+
+
+def soft_dice_loss(inputs, targets, eps=1e-6):
+    """Batch-wise Soft Dice loss on probability maps [0, 1] for imbalanced defect masks."""
+    inputs = inputs.float().reshape(-1)
+    targets = targets.float().reshape(-1)
+    intersection = (inputs * targets).sum()
+    union = inputs.sum() + targets.sum()
+    dice = (2.0 * intersection + eps) / (union + eps)
+    return 1.0 - dice

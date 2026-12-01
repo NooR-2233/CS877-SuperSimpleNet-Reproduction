@@ -1,0 +1,26 @@
+
+# Datasets, checkpoints, and heavy backups
+datasets/
+weights/
+*.pt
+*.pth
+*.ckpt
+*.tar
+*.tar.xz
+*.zip
+results_backup_*/
+results/superSimpleNet/checkpoints/
+results_ablation/*/checkpoints/
+__pycache__/
+*.pyc
+
+# Swap, backup, deck, and scratch test folders
+*.swp
+*.bak
+*.pptx
+*.pdf
+update_deck.py
+results/
+results_capsule_test/
+results_smoke_4epochs/
+results_ablation/

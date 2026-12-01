@@ -14,6 +14,45 @@ from common.perlin_noise import rand_perlin_2d
 from .feature_extractor import FeatureExtractor
 
 
+class ChannelAttention(nn.Module):
+    def __init__(self, channels: int, reduction: int = 16):
+        super().__init__()
+        mid = max(channels // reduction, 16)
+        self.mlp = nn.Sequential(
+            nn.Conv2d(channels, mid, kernel_size=1, bias=False),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(mid, channels, kernel_size=1, bias=False),
+        )
+
+    def forward(self, x: Tensor) -> Tensor:
+        avg_out = self.mlp(F.adaptive_avg_pool2d(x, 1))
+        max_out = self.mlp(F.adaptive_max_pool2d(x, 1))
+        return torch.sigmoid(avg_out + max_out)
+
+
+class SpatialAttention(nn.Module):
+    def __init__(self, kernel_size: int = 7):
+        super().__init__()
+        self.conv = nn.Conv2d(2, 1, kernel_size=kernel_size, padding=kernel_size // 2, bias=False)
+
+    def forward(self, x: Tensor) -> Tensor:
+        avg_out = torch.mean(x, dim=1, keepdim=True)
+        max_out, _ = torch.max(x, dim=1, keepdim=True)
+        return torch.sigmoid(self.conv(torch.cat([avg_out, max_out], dim=1)))
+
+
+class CBAM(nn.Module):
+    def __init__(self, channels: int, reduction: int = 16, spatial_kernel: int = 7):
+        super().__init__()
+        self.ca = ChannelAttention(channels, reduction=reduction)
+        self.sa = SpatialAttention(kernel_size=spatial_kernel)
+
+    def forward(self, x: Tensor) -> Tensor:
+        x = x * self.ca(x)
+        x = x * self.sa(x)
+        return x
+
+
 class SuperSimpleNet(nn.Module):
     """
     SuperSimpleNet model
@@ -37,7 +76,10 @@ class SuperSimpleNet(nn.Module):
         fc, fh, fw = self.feature_extractor.feature_dim
         self.fh = fh
         self.fw = fw
-        self.feature_adaptor = FeatureAdaptor(projection_dim=fc)
+        self.feature_adaptor = FeatureAdaptor(
+            projection_dim=fc,
+            use_cbam=config.get("use_cbam", False),
+        )
         self.adapt_cls_feat = config.get("adapt_cls_feat", False)
 
         self.discriminator = Discriminator(
@@ -66,32 +108,24 @@ class SuperSimpleNet(nn.Module):
         mask: Tensor = None,
         label: Tensor = None,
     ) -> Tensor | tuple[Tensor, Tensor]:
-        # feature extraction, upscaling and neigh. aggregation
-        # [B, F_dim, H, W]
         features = self.feature_extractor(images)
         adapted = self.feature_adaptor(features)
 
         seg_feats = adapted
         if self.adapt_cls_feat:
-            # ICPR SuperSimpleNet - cls and seg both use adapted feat
             cls_feats = adapted
         else:
-            # extension SuperSimpleNet - adapt only seg feats
             cls_feats = features
 
         if self.training:
-            # add noise to features
             if self.config["noise"]:
-                # also returns adjusted labels and masks
                 if self.adapt_cls_feat:
-                    # ICPR SuperSimpleNet - add noise to adapted only (since non-adapted are not used)
                     _, noised_adapt, mask, label = self.anomaly_generator(
                         features=None, adapted=adapted, mask=mask, labels=label
                     )
                     seg_feats = noised_adapt
                     cls_feats = noised_adapt
                 else:
-                    # extension of SuperSimpleNet - add (same) noise to adapted and features
                     noised_feat, noised_adapt, mask, label = self.anomaly_generator(
                         features=features, adapted=adapted, mask=mask, labels=label
                     )
@@ -106,9 +140,7 @@ class SuperSimpleNet(nn.Module):
             anomaly_map, anomaly_score = self.discriminator(
                 seg_features=seg_feats, cls_features=cls_feats
             )
-
             anomaly_map = self.anomaly_map_generator(anomaly_map)
-
             return anomaly_map, anomaly_score
 
     def get_optimizers(self) -> tuple[Optimizer, LRScheduler]:
@@ -136,13 +168,11 @@ class SuperSimpleNet(nn.Module):
             milestones=[self.config["epochs"] * 0.8, self.config["epochs"] * 0.9],
             gamma=self.config["gamma"],
         )
-
         return optim, sched
 
     def save_model(self, path: Path):
         path.mkdir(exist_ok=True, parents=True)
         state_dict = self.state_dict()
-        # exclude feat extractor since it's pretrained
         saving_state_dict = OrderedDict(
             {
                 n: k
@@ -150,7 +180,6 @@ class SuperSimpleNet(nn.Module):
                 if not n.startswith("feature_extractor")
             }
         )
-
         torch.save(saving_state_dict, path / "weights.pt")
 
     def load_model(self, path):
@@ -166,19 +195,24 @@ def init_weights(m: nn.Module):
 
 
 class FeatureAdaptor(nn.Module):
-    def __init__(self, projection_dim: int):
+    def __init__(self, projection_dim: int, use_cbam: bool = False):
         super().__init__()
-        # linear layer equivalent
         self.projection = nn.Conv2d(
             in_channels=projection_dim,
             out_channels=projection_dim,
             kernel_size=1,
             stride=1,
         )
+        self.use_cbam = use_cbam
+        self.cbam = CBAM(projection_dim) if use_cbam else None
+        self.cbam_gamma = nn.Parameter(torch.zeros(1)) if use_cbam else None
         self.apply(init_weights)
 
     def forward(self, features: Tensor) -> Tensor:
-        return self.projection(features)
+        out = self.projection(features)
+        if self.use_cbam:
+            out = out + self.cbam_gamma * self.cbam(out)
+        return out
 
 
 def _conv_block(in_chanels, out_chanels, kernel_size, padding="same"):
@@ -203,7 +237,6 @@ class Discriminator(nn.Module):
         self.fh = feature_h
         self.stop_grad = config.get("stop_grad", False)
 
-        # 1x1 conv - linear layer equivalent
         self.seg = nn.Sequential(
             nn.Conv2d(
                 in_channels=projection_dim,
@@ -244,13 +277,11 @@ class Discriminator(nn.Module):
     def forward(
         self, seg_features: Tensor, cls_features: Tensor
     ) -> tuple[Tensor, Tensor]:
-        # get anomaly map from seg head
         map = self.seg(seg_features)
 
         map_dec_copy = map
         if self.stop_grad:
             map_dec_copy = map_dec_copy.detach()
-        # dec conv layer takes feat + map
         mask_cat = torch.cat((cls_features, map_dec_copy), dim=1)
         dec_out = self.dec_head(mask_cat)
 
@@ -265,7 +296,6 @@ class Discriminator(nn.Module):
         if self.stop_grad:
             map_avg = map_avg.detach()
 
-        # final dec layer: conv channel max and avg and map max and avg
         dec_cat = torch.cat((dec_max, dec_avg, map_max, map_avg), dim=1).squeeze(
             dim=(2, 3)
         )
@@ -298,6 +328,7 @@ class AnomalyGenerator(nn.Module):
         self.f_dim = f_dim
 
         self.config = config
+        self.use_adaptive_noise = config.get("use_adaptive_noise", False)
 
         self.perlin_height = self.next_power_2(self.height)
         self.perlin_width = self.next_power_2(self.width)
@@ -306,58 +337,39 @@ class AnomalyGenerator(nn.Module):
     def next_power_2(num):
         return 1 << (num - 1).bit_length()
 
+    def _sample_perlin_raw(self, min_s: int, max_s: int) -> Tensor:
+        sx = 2 ** (torch.randint(min_s, max_s, (1,)).item())
+        sy = 2 ** (torch.randint(min_s, max_s, (1,)).item())
+        noise = rand_perlin_2d((self.perlin_height, self.perlin_width), (sx, sy))
+        return F.interpolate(
+            noise.reshape(1, 1, self.perlin_height, self.perlin_width),
+            size=(self.height, self.width),
+            mode="bilinear",
+            align_corners=False,
+        )
+
     def generate_perlin(self, batches) -> Tensor:
-        """
-        Generate 2d perlin noise masks with dims [b, 1, self.h, self.w]
-
-        Args:
-            batches: number of batches (different masks)
-
-        Returns:
-            tensor with b perlin binarized masks
-        """
         perlin = []
+        threshold = self.config["perlin_thr"]
         for _ in range(batches):
-            perlin_scalex = (
-                2
-                ** (
-                    torch.randint(
-                        self.min_perlin_scale, self.max_perlin_scale, (1,)
-                    ).numpy()[0]
+            if self.use_adaptive_noise:
+                # Multi-scale Perlin: blend coarse (broad defects) + fine (tiny cracks)
+                coarse = self._sample_perlin_raw(self.min_perlin_scale, 3)
+                fine = self._sample_perlin_raw(3, self.max_perlin_scale)
+                perlin_noise = 0.5 * coarse + 0.5 * fine
+            else:
+                perlin_noise = self._sample_perlin_raw(
+                    self.min_perlin_scale, self.max_perlin_scale
                 )
-            )
-            perlin_scaley = (
-                2
-                ** (
-                    torch.randint(
-                        self.min_perlin_scale, self.max_perlin_scale, (1,)
-                    ).numpy()[0]
-                )
-            )
 
-            perlin_noise = rand_perlin_2d(
-                (self.perlin_height, self.perlin_width), (perlin_scalex, perlin_scaley)
-            )
-            # original is power of 2 scale, so fit to our size
-            perlin_noise = F.interpolate(
-                perlin_noise.reshape(1, 1, self.perlin_height, self.perlin_width),
-                size=(self.height, self.width),
-                mode="bilinear",
-                align_corners=False,
-            )
-            threshold = self.config["perlin_thr"]
-            # binarize
             perlin_thr = torch.where(perlin_noise > threshold, 1, 0)
 
-            chance_anomaly = torch.rand(1).numpy()[0]
+            chance_anomaly = torch.rand(1).item()
             if chance_anomaly > 0.5:
                 if self.config["no_anomaly"] == "full":
-                    # entire image is anomaly
                     perlin_thr = torch.ones_like(perlin_thr)
                 elif self.config["no_anomaly"] == "empty":
-                    # no anomaly
                     perlin_thr = torch.zeros_like(perlin_thr)
-                # if none -> don't add
 
             perlin.append(perlin_thr)
         return torch.cat(perlin)
@@ -367,11 +379,9 @@ class AnomalyGenerator(nn.Module):
     ) -> tuple[Tensor, Tensor, Tensor, Tensor]:
         b, _, h, w = mask.shape
 
-        # duplicate
         adapted = torch.cat((adapted, adapted))
         mask = torch.cat((mask, mask))
         labels = torch.cat((labels, labels))
-        # extended ssn case where cls gets non-adapted
         if features is not None:
             features = torch.cat((features, features))
 
@@ -383,46 +393,40 @@ class AnomalyGenerator(nn.Module):
             requires_grad=False,
         )
 
-        # mask indicating which regions will have noise applied
-        # [B * 2, 1, H, W] initial all masked as anomalous
+        if self.use_adaptive_noise:
+            # Scale noise proportionally to each channel's spatial std while preserving global magnitude
+            chan_std = adapted.detach().std(dim=(2, 3), keepdim=True).clamp(min=1e-4)
+            rel_scale = chan_std / chan_std.mean(dim=1, keepdim=True).clamp(min=1e-4)
+            noise.mul_(rel_scale)
+
         noise_mask = torch.ones(
             b * 2, 1, h, w, device=adapted.device, requires_grad=False
         )
 
         if not self.config["bad"]:
-            # reshape so it can be multiplied
             masking_labels = labels.reshape(b * 2, 1, 1, 1)
-            # if option w/o bad, don't apply additional to bad (label=1 -> bad)
             noise_mask = noise_mask * (1 - masking_labels)
 
         if not self.config["overlap"]:
-            # if no overlap, don't apply to already anomalous regions (mask=1 -> bad)
             noise_mask = noise_mask * (1 - mask)
 
         if self.config["perlin"]:
-            # [B * 2, 1, H, W]
             perlin_mask = self.generate_perlin(b * 2).to(adapted.device)
-            # if perlin only apply where perlin mask is 1
             noise_mask = noise_mask * perlin_mask
         else:
-            # if not perlin, original SN strategy: don't apply to first half of samples
             noise_mask[:b, ...] = 0
 
-        # update gt mask
         mask = mask + noise_mask
-        # binarize
         mask = torch.where(mask > 0, 1, 0)
 
-        # make new labels. 1 if any part of maks is 1, 0 otherwise
         new_anomalous = mask.reshape(b * 2, -1).any(dim=1).type(torch.float32)
         labels = labels + new_anomalous
-        # binarize
         labels = torch.where(labels > 0, 1, 0)
 
-        # apply masked noise
-        perturbed_adapt = adapted + noise * noise_mask
+        noise.mul_(noise_mask)
+        perturbed_adapt = adapted + noise
         if features is not None:
-            perturbed_feat = features + noise * noise_mask
+            perturbed_feat = features + noise
         else:
             perturbed_feat = None
 
@@ -437,7 +441,6 @@ class AnomalyMapGenerator(nn.Module):
         self.blur = GaussianBlur(kernel_size=kernel_size, sigma=4)
 
     def forward(self, input: Tensor) -> Tensor:
-        # upscale & smooth
         anomaly_map = F.interpolate(input, size=self.size, mode="bilinear")
         anomaly_map = self.blur(anomaly_map)
         return anomaly_map

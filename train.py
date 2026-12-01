@@ -32,7 +32,7 @@ from model.supersimplenet import SuperSimpleNet
 
 from common.visualizer import Visualizer
 from common.results_writer import ResultsWriter
-from common.loss import focal_loss
+from common.loss import focal_loss, soft_dice_loss
 
 
 def train(
@@ -134,6 +134,12 @@ def train(
 
                 # seg loss is combination of trunc l1 and focal (separately avg each l1 part due to unbalanced pixels)
                 seg_loss = good_loss + bad_loss + focal_val
+
+                if model.config.get("use_dice_loss", False) and is_segmented.any():
+                    dice_w = model.config.get("dice_weight", 0.5)
+                    seg_loss = seg_loss + dice_w * soft_dice_loss(
+                        torch.sigmoid(anomaly_map[is_segmented]), mask[is_segmented]
+                    )
 
                 loss = seg_loss + focal_loss(torch.sigmoid(score), label)
 

@@ -1,0 +1,83 @@
+/home/noor-ul-hassan/ssn-project/SuperSimpleNet/datamodules/base/datamodule.py:67: UserWarning: Argument(s) 'always_apply' are not valid for transform Resize
+  A.Resize(height=image_size[0], width=image_size[1], always_apply=True)
+/home/noor-ul-hassan/ssn-project/SuperSimpleNet/datamodules/base/dataset.py:66: UserWarning: Argument(s) 'always_apply' are not valid for transform BasicTransform
+  self.vflip = A.VerticalFlip(always_apply=True)
+/home/noor-ul-hassan/ssn-project/SuperSimpleNet/datamodules/base/dataset.py:67: UserWarning: Argument(s) 'always_apply' are not valid for transform BasicTransform
+  self.hflip = A.HorizontalFlip(always_apply=True)
+/home/noor-ul-hassan/ssn-project/SuperSimpleNet/datamodules/base/dataset.py:68: UserWarning: Argument(s) 'always_apply' are not valid for transform Rotate
+  self.rotate = A.Rotate(limit=(180, 180), always_apply=True)
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `ROC` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `AveragePrecision` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+Resolution set to: (320, 192)
+Resolution set to: (320, 192)
+Resolution set to: (320, 192)
+Resolution set to: (144, 144)
+Resolution set to: (144, 144)
+Resolution set to: (144, 144)
+Evaluating sensum-capsule_0
+Loading model: weights/mine/sensum/capsule_0/1/weights.pt
+  0%|          | 0/42 [00:00<?, ?it/s]  2%|▏         | 1/42 [00:00<00:12,  3.20it/s]  7%|▋         | 3/42 [00:00<00:04,  8.22it/s] 12%|█▏        | 5/42 [00:00<00:03, 11.41it/s] 17%|█▋        | 7/42 [00:00<00:02, 13.94it/s] 24%|██▍       | 10/42 [00:00<00:01, 16.55it/s] 29%|██▊       | 12/42 [00:00<00:02, 14.95it/s] 33%|███▎      | 14/42 [00:01<00:02, 13.14it/s] 38%|███▊      | 16/42 [00:01<00:01, 14.68it/s] 45%|████▌     | 19/42 [00:01<00:01, 16.61it/s] 52%|█████▏    | 22/42 [00:01<00:01, 17.97it/s] 60%|█████▉    | 25/42 [00:01<00:00, 18.91it/s] 64%|██████▍   | 27/42 [00:01<00:00, 17.59it/s] 69%|██████▉   | 29/42 [00:01<00:00, 18.07it/s] 74%|███████▍  | 31/42 [00:02<00:00, 18.09it/s] 79%|███████▊  | 33/42 [00:02<00:00, 15.99it/s] 83%|████████▎ | 35/42 [00:02<00:00, 16.91it/s] 88%|████████▊ | 37/42 [00:02<00:00, 17.62it/s] 93%|█████████▎| 39/42 [00:02<00:00, 16.14it/s] 98%|█████████▊| 41/42 [00:02<00:00, 12.15it/s]100%|██████████| 42/42 [00:02<00:00, 14.90it/s]
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `ROC` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `AveragePrecision` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+I-AUROC: 0.9917070865631104 AP-det: 0.9435216784477234 seg-I-AUROC: 0.9331647157669067 seg-AP-det: 0.8747225403785706 P-AUROC: 0.9988126754760742 AP-loc: 0.6649202108383179 AUPRO: 0.9865785241127014 
+Evaluating sensum-capsule_1
+Loading model: weights/mine/sensum/capsule_1/1/weights.pt
+  0%|          | 0/42 [00:00<?, ?it/s]  7%|▋         | 3/42 [00:00<00:01, 20.69it/s] 14%|█▍        | 6/42 [00:00<00:01, 20.81it/s] 21%|██▏       | 9/42 [00:00<00:01, 19.82it/s] 29%|██▊       | 12/42 [00:00<00:01, 20.36it/s] 36%|███▌      | 15/42 [00:00<00:01, 19.40it/s] 43%|████▎     | 18/42 [00:00<00:01, 19.94it/s] 50%|█████     | 21/42 [00:01<00:01, 19.23it/s] 57%|█████▋    | 24/42 [00:01<00:00, 19.80it/s] 64%|██████▍   | 27/42 [00:01<00:00, 20.09it/s] 71%|███████▏  | 30/42 [00:01<00:00, 20.54it/s] 79%|███████▊  | 33/42 [00:01<00:00, 18.27it/s] 86%|████████▌ | 36/42 [00:01<00:00, 18.98it/s] 90%|█████████ | 38/42 [00:01<00:00, 18.87it/s] 98%|█████████▊| 41/42 [00:02<00:00, 19.45it/s]100%|██████████| 42/42 [00:02<00:00, 19.94it/s]
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `ROC` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `AveragePrecision` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+I-AUROC: 0.9837654829025269 AP-det: 0.9370949268341064 seg-I-AUROC: 0.9541781544685364 seg-AP-det: 0.9134026765823364 P-AUROC: 0.9985575675964355 AP-loc: 0.7188714742660522 AUPRO: 0.972457766532898 
+Evaluating sensum-capsule_2
+Loading model: weights/mine/sensum/capsule_2/1/weights.pt
+  0%|          | 0/42 [00:00<?, ?it/s]  5%|▍         | 2/42 [00:00<00:02, 13.45it/s] 12%|█▏        | 5/42 [00:00<00:02, 16.98it/s] 19%|█▉        | 8/42 [00:00<00:01, 18.83it/s] 24%|██▍       | 10/42 [00:00<00:01, 18.99it/s] 29%|██▊       | 12/42 [00:00<00:01, 19.01it/s] 36%|███▌      | 15/42 [00:00<00:01, 19.76it/s] 43%|████▎     | 18/42 [00:00<00:01, 20.20it/s] 50%|█████     | 21/42 [00:01<00:01, 18.93it/s] 57%|█████▋    | 24/42 [00:01<00:00, 19.55it/s] 62%|██████▏   | 26/42 [00:01<00:00, 19.49it/s] 67%|██████▋   | 28/42 [00:01<00:00, 18.04it/s] 71%|███████▏  | 30/42 [00:01<00:00, 18.15it/s] 79%|███████▊  | 33/42 [00:01<00:00, 19.04it/s] 83%|████████▎ | 35/42 [00:01<00:00, 19.23it/s] 90%|█████████ | 38/42 [00:01<00:00, 19.70it/s] 98%|█████████▊| 41/42 [00:02<00:00, 19.84it/s]100%|██████████| 42/42 [00:02<00:00, 19.14it/s]
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `ROC` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `AveragePrecision` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+I-AUROC: 0.9686133861541748 AP-det: 0.8918243646621704 seg-I-AUROC: 0.9201580286026001 seg-AP-det: 0.8286004066467285 P-AUROC: 0.994913637638092 AP-loc: 0.7203398942947388 AUPRO: 0.9423272013664246 
+Evaluating sensum-softgel_0
+Loading model: weights/mine/sensum/softgel_0/1/weights.pt
+  0%|          | 0/50 [00:00<?, ?it/s]  8%|▊         | 4/50 [00:00<00:01, 36.47it/s] 20%|██        | 10/50 [00:00<00:00, 44.18it/s] 30%|███       | 15/50 [00:00<00:00, 41.73it/s] 40%|████      | 20/50 [00:00<00:00, 42.54it/s] 52%|█████▏    | 26/50 [00:00<00:00, 45.79it/s] 62%|██████▏   | 31/50 [00:00<00:00, 46.60it/s] 72%|███████▏  | 36/50 [00:00<00:00, 44.47it/s] 82%|████████▏ | 41/50 [00:00<00:00, 44.39it/s] 92%|█████████▏| 46/50 [00:01<00:00, 43.99it/s]100%|██████████| 50/50 [00:01<00:00, 44.26it/s]
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `ROC` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `AveragePrecision` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+I-AUROC: 0.9825778603553772 AP-det: 0.9626445174217224 seg-I-AUROC: 0.9589269161224365 seg-AP-det: 0.9282547235488892 P-AUROC: 0.9882564544677734 AP-loc: 0.7046770453453064 AUPRO: 0.9543607234954834 
+Evaluating sensum-softgel_1
+Loading model: weights/mine/sensum/softgel_1/1/weights.pt
+  0%|          | 0/50 [00:00<?, ?it/s] 10%|█         | 5/50 [00:00<00:00, 45.69it/s] 20%|██        | 10/50 [00:00<00:00, 45.10it/s] 30%|███       | 15/50 [00:00<00:00, 46.49it/s] 40%|████      | 20/50 [00:00<00:00, 44.68it/s] 50%|█████     | 25/50 [00:00<00:00, 41.22it/s] 60%|██████    | 30/50 [00:00<00:00, 37.09it/s] 68%|██████▊   | 34/50 [00:00<00:00, 33.91it/s] 78%|███████▊  | 39/50 [00:00<00:00, 37.35it/s] 88%|████████▊ | 44/50 [00:01<00:00, 40.50it/s]100%|██████████| 50/50 [00:01<00:00, 44.35it/s]100%|██████████| 50/50 [00:01<00:00, 41.43it/s]
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `ROC` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/torchmetrics/utilities/prints.py:36: UserWarning: Metric `AveragePrecision` will save all targets and predictions in buffer. For large datasets this may lead to large memory footprint.
+  warnings.warn(*args, **kwargs)
+I-AUROC: 0.9845513105392456 AP-det: 0.9774483442306519 seg-I-AUROC: 0.9769349098205566 seg-AP-det: 0.955833911895752 P-AUROC: 0.9904284477233887 AP-loc: 0.7152752876281738 AUPRO: 0.948832631111145 
+Evaluating sensum-softgel_2
+Loading model: weights/mine/sensum/softgel_2/1/weights.pt
+  0%|          | 0/50 [00:00<?, ?it/s] 10%|█         | 5/50 [00:00<00:00, 45.93it/s] 20%|██        | 10/50 [00:00<00:00, 48.21it/s] 30%|███       | 15/50 [00:00<00:00, 47.98it/s] 40%|████      | 20/50 [00:00<00:00, 46.16it/s] 52%|█████▏    | 26/50 [00:00<00:00, 47.88it/s] 62%|██████▏   | 31/50 [00:00<00:00, 46.49it/s] 72%|███████▏  | 36/50 [00:00<00:00, 40.72it/s] 82%|████████▏ | 41/50 [00:00<00:00, 40.87it/s] 92%|█████████▏| 46/50 [00:01<00:00, 41.70it/s]100%|██████████| 50/50 [00:01<00:00, 44.06it/s]
+I-AUROC: 0.9751772880554199 AP-det: 0.9590643644332886 seg-I-AUROC: 0.9545173645019531 seg-AP-det: 0.9308624863624573 P-AUROC: 0.9909194707870483 AP-loc: 0.7529364824295044 AUPRO: 0.9546197056770325 
+eval_res/0/1/sensum/last.csv
+Traceback (most recent call last):
+  File "/home/noor-ul-hassan/ssn-project/SuperSimpleNet/eval_sensum_mine.py", line 484, in <module>
+    generate_result_json(
+  File "/home/noor-ul-hassan/ssn-project/SuperSimpleNet/eval_sensum_mine.py", line 350, in generate_result_json
+    avg, std = get_stats(dataset, run_ids, ratio, res_path)
+  File "/home/noor-ul-hassan/ssn-project/SuperSimpleNet/eval_sensum_mine.py", line 324, in get_stats
+    joined = merge_csvs(dataset, run_ids, ratio, base_path)
+  File "/home/noor-ul-hassan/ssn-project/SuperSimpleNet/eval_sensum_mine.py", line 314, in merge_csvs
+    df = pd.read_csv(file)
+  File "/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 1026, in read_csv
+    return _read(filepath_or_buffer, kwds)
+  File "/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 620, in _read
+    parser = TextFileReader(filepath_or_buffer, **kwds)
+  File "/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 1620, in __init__
+    self._engine = self._make_engine(f, self.engine)
+  File "/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/pandas/io/parsers/readers.py", line 1880, in _make_engine
+    self.handles = get_handle(
+  File "/home/noor-ul-hassan/miniconda3/envs/ssn_env/lib/python3.10/site-packages/pandas/io/common.py", line 873, in get_handle
+    handle = open(
+FileNotFoundError: [Errno 2] No such file or directory: 'eval_res/0/1/sensum/last.csv'
