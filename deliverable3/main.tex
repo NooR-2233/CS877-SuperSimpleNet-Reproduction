@@ -20,7 +20,7 @@
 
 \abstract{This document presents the complete Results and Discussion section of a journal-style investigation built upon an independent reproduction and targeted extension of SuperSimpleNet \citep{rolih2025supersimplenet} across four industrial visual inspection benchmarks: MVTec AD, VisA, SensumSODF, and KolektorSDD2 (KSDD2). We evaluate a training-only perturbation mechanism, termed Adaptive Noise, which pairs channel-normalized Gaussian noise with an equal-weight coarse-and-fine Perlin mask blend in adapted feature space. Across three random seeds (42, 43, 44) on representative hard, textured, and low-sample MVTec AD categories (\texttt{screw}, \texttt{tile}, \texttt{toothbrush}), Adaptive Noise improves the three-category mean Image AUROC by $+1.20$ percentage points ($94.18 \pm 0.89\%$ to $95.38 \pm 0.42\%$), raises \texttt{screw} Image AUROC by $+4.92$ percentage points across all three seeds, and lowers cross-seed standard deviation by more than $50\%$ while adding zero inference parameters ($33.719\text{M}$) and zero test-time latency ($5.25\text{ ms}$ vs.\ $5.23\text{ ms}$ on an RTX 5070 Ti). Beyond positive gains, we systematically document architectural negative results (CBAM and Soft Dice loss), subgroup asymmetries (objects vs.\ textures), supervision-regime boundaries (unsupervised MVTec AD vs.\ fully supervised KSDD2), and qualitative failure modes.}
 
-\keywords{Industrial surface defect detection, Unsup. anomaly detection, Feature-space anomaly synthesis, Perlin noise, Multi-seed robustness, SuperSimpleNet}
+\keywords{Industrial surface defect detection, Unsupervised anomaly detection, Feature-space anomaly synthesis, Perlin noise, Multi-seed robustness, SuperSimpleNet}
 
 \maketitle
 
@@ -35,7 +35,7 @@ This section reports the empirical evaluation of our independent reproduction of
 Establishing a faithful baseline is an essential prerequisite before attributing any performance shift to an algorithmic modification. Table~\ref{tab:reproduction} summarizes our single-seed reproduction of the original SuperSimpleNet model across all four datasets studied by \citet{rolih2025supersimplenet}: MVTec AD \citep{bergmann2019mvtec} and VisA \citep{zou2022visa} in the unsupervised regime (zero defective training images), alongside SensumSODF \citep{racki2022sensum} and KolektorSDD2 (KSDD2) \citep{bozic2021ksdd2} in the fully supervised regime. Following the authors' evaluation conventions, headline performance is reported via Image-level AUROC (I-AUROC, $\%$) for MVTec AD, SensumSODF, and VisA, and via Image-level Average Precision (AP-det, $\%$) for KSDD2.
 
 \begin{table}[htbp]
-\caption{Baseline reproduction of SuperSimpleNet across four industrial surface defect benchmarks compared against the five-seed results reported by \citet{rolih2025supersimplenet}. Higher is better ($\uparrow$) for all metrics. Reported gaps represent absolute percentage-point differences ($\text{Mine} - \text{Paper}$).}\label{tab:reproduction}
+\caption{Baseline reproduction of SuperSimpleNet across four industrial surface defect benchmarks compared against the five-seed results reported by \citet{rolih2025supersimplenet}. Higher is better ($\uparrow$) for all metrics. Reported gaps represent absolute percentage-point differences ($\text{Mine} - \text{Paper}$); I-AUC denotes I-AUROC and b16 denotes batch size 16.}\label{tab:reproduction}
 \fontsize{6.6}{8.0}\selectfont
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}llcccc}
@@ -131,7 +131,7 @@ Because industrial inspection pipelines run under strict line-rate latency budge
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lcccccc}
 \toprule
-Method & Par.(M) & Lat.(ms) & FPS & VRAM & \multicolumn{2}{c}{Train (m)} \\
+Method & Par.(M) & Lat.(ms) & FPS & VRAM(MB) & \multicolumn{2}{c}{Train (m)} \\
 \cmidrule{6-7}
  & & & & & Scr/Tile & Brush \\
 \midrule
@@ -161,11 +161,11 @@ Before settling on pure feature-space Adaptive Noise, we hypothesized three inde
 \toprule
 Variant & I-AUC & AP-det & P-AUC & AP-loc & AUPRO \\
 \midrule
-Baseline (SSN) & $94.87$ & $98.15$ & $97.71$ & $54.88$ & $93.58$ \\
+Baseline (SSN) & $94.87$ & $98.15$ & $97.70$ & $54.88$ & $93.58$ \\
 + CBAM \citep{woo2018cbam} & $60.52$\,($-34.35$) & $79.32$\,($-18.83$) & $84.99$\,($-12.72$) & $36.55$\,($-18.33$) & $66.33$\,($-27.26$) \\
 + Soft Dice ($\lambda{=}0.5$) & $85.68$\,($-9.19$) & $94.50$\,($-3.65$) & $97.55$\,($-0.15$) & $54.26$\,($-0.62$) & $92.78$\,($-0.80$) \\
 + ReZero-CBAM + AN & $95.19$\,($+0.32$) & $97.76$\,($-0.39$) & $\mathbf{97.84}$\,($+0.13$) & $\mathbf{55.86}$\,($+0.99$) & $93.53$\,($-0.06$) \\
-+ AN (\textbf{Ours}) & $\mathbf{97.12}$\,($+2.25$) & $\mathbf{99.03}$\,($+0.88$) & $97.70$\,($-0.01$) & $55.04$\,($+0.16$) & $\mathbf{93.70}$\,($+0.12$) \\
++ AN (\textbf{Ours}) & $\mathbf{97.12}$\,($+2.25$) & $\mathbf{99.03}$\,($+0.88$) & $97.71$\,($+0.00$) & $55.04$\,($+0.16$) & $\mathbf{93.70}$\,($+0.12$) \\
 \botrule
 \end{tabular*}
 \end{table}
@@ -179,7 +179,7 @@ Baseline (SSN) & $94.87$ & $98.15$ & $97.71$ & $54.88$ & $93.58$ \\
 The negative results in Table~\ref{tab:ablation} are diagnostically illuminating:
 \begin{itemize}
 \item \textbf{Catastrophic CBAM Collapse\,($-34.35$ pp I-AUROC):} Standard CBAM multiplies adapted features by sigmoid-gated channel and spatial attention maps initialized near $0.5$. Because SuperSimpleNet injects additive feature noise with a fixed small scale ($\sigma = 0.015$) downstream of the adaptor, attenuating feature magnitudes by roughly $0.25\times$--$0.5\times$ early in training radically alters the signal-to-noise ratio and destroys the pretrained WideResNet-50-2 geometry (\texttt{screw} I-AUROC plunges from $86.37\%$ to $44.48\%$, near random chance). To verify this diagnosis experimentally, we wrapped CBAM in a ReZero residual gate \citep{bachlechner2021rezero} ($y = x + \alpha \cdot \text{CBAM}(x)$ with learnable $\alpha$ initialized to $0$) and paired it with Adaptive Noise. ReZero immediately eliminated the collapse, lifting 3-category mean I-AUROC from $60.52\%$ to $95.19\%$ and achieving the highest pixel AP-loc ($55.86\%$, $+0.99$ pp). Nonetheless, ReZero-CBAM still degraded \texttt{transistor} I-AUROC by $-2.71$ pp ($99.96\% \to 97.25\%$) and trailed pure Adaptive Noise by $-1.93$ pp overall, proving that attention layers over-parameterize the compact segmentation pathway.
-\item \textbf{Soft Dice Loss Margin Degradation\,($-9.19$ pp I-AUROC):} Adding Soft Dice loss left pixel-level P-AUROC virtually unchanged ($97.71\% \to 97.55\%$) while severely hurting image-level detection on \texttt{screw} ($86.37\% \to 64.30\%$) and \texttt{pill} ($98.28\% \to 93.56\%$). Because SuperSimpleNet's classification head ingests the segmentation head's output anomaly map jointly with backbone features, Dice loss's aggressive region-level gradients push borderline normal pixels toward zero and compress subtle anomaly responses on small defects, eroding the classification head's separation margin.
+\item \textbf{Soft Dice Loss Margin Degradation\,($-9.19$ pp I-AUROC):} Adding Soft Dice loss left pixel-level P-AUROC virtually unchanged ($97.70\% \to 97.55\%$) while severely hurting image-level detection on \texttt{screw} ($86.37\% \to 64.30\%$) and \texttt{pill} ($98.28\% \to 93.56\%$). Because SuperSimpleNet's classification head ingests the segmentation head's output anomaly map jointly with backbone features, Dice loss's aggressive region-level gradients push borderline normal pixels toward zero and compress subtle anomaly responses on small defects, eroding the classification head's separation margin.
 \item \textbf{Pure Adaptive Noise\,($+2.25$ pp I-AUROC):} Leaving the network architecture and loss objective untouched while improving only the synthetic perturbation distribution yielded the sole strictly positive variant across image detection ($94.87\% \to 97.12\%$, $+2.25$ pp), AP-det\,($+0.88$ pp), AP-loc\,($+0.16$ pp), and AUPRO\,($+0.12$ pp).
 \end{itemize}
 
@@ -193,7 +193,7 @@ Disaggregating our 15-category MVTec AD benchmark into its canonical semantic su
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lcccc}
 \toprule
-Subgroup / Regime & $N$ & I-AUC (\%) & AP-det (\%) & AUPRO (\%) $\uparrow$ \\
+Subgroup / Regime & $N$ & I-AUC (\%) $\uparrow$ & AP-det (\%) $\uparrow$ & AUPRO (\%) $\uparrow$ \\
 \midrule
 MVTec Obj. (Unsup.) & 10 & $97.63{\to}\mathbf{98.24}$\,($+0.60$) & $99.11{\to}\mathbf{99.33}$\,($+0.22$) & $91.70{\to}91.69$\,($-0.01$) \\
 MVTec Tex. (Unsup.) & 5 & $\mathbf{99.36}{\to}99.01$\,($-0.34$) & $\mathbf{99.82}{\to}99.70$\,($-0.12$) & $\mathbf{90.57}{\to}90.33$\,($-0.24$) \\
@@ -268,7 +268,7 @@ Several methodological and computational limitations bound the scope of our conc
 
 For manufacturing vision engineers deploying automated optical inspection (AOI) systems on production lines—such as fastener sorting, PCB assembly, pharmaceutical blister verification, or semiconductor wafer and die inspection—our findings translate directly into four actionable deployment rules:
 \begin{enumerate}
-\item \textbf{Enable Adaptive Noise for Unsup. Rigid-Part Lines:} When a new production line launches with only defect-free reference parts and inspects rigid components prone to tiny scratches, chips, or geometric flaws, enabling channel-adaptive multi-scale noise is a drop-in win: it requires zero changes to the edge inference engine ($33.7\text{M}$ params, $\sim 5.2\text{ ms}$/frame on a single mid-range GPU), cuts training sensitivity to random initialization by half, and materially improves recall on the hardest mechanical parts.
+\item \textbf{Enable Adaptive Noise for Unsupervised Rigid-Part Lines:} When a new production line launches with only defect-free reference parts and inspects rigid components prone to tiny scratches, chips, or geometric flaws, enabling channel-adaptive multi-scale noise is a drop-in win: it requires zero changes to the edge inference engine ($33.7\text{M}$ params, $\sim 5.2\text{ ms}$/frame on a single mid-range GPU), cuts training sensitivity to random initialization by half, and materially improves recall on the hardest mechanical parts.
 \item \textbf{Disable or Down-Weight Enriched Synthetic Noise Once Real Labels Accumulate:} As a factory collects hundreds of verified defective parts with pixel masks (analogous to KSDD2 $N=246$) or inspects uniform fine textures (analogous to \texttt{tile}), practitioners should revert to standard lightweight noise or anneal synthetic noise intensity downward so real defect statistics dominate the classification boundary.
 \item \textbf{Guard Against Late-Epoch Collapse:} Our VisA \texttt{pcb4} diagnosis demonstrates that fixed-epoch final checkpoints can silently fail on complex multi-object scenes. Production training pipelines should never rely on a single blind 300-epoch checkpoint; instead, engineers should log a small held-out validation set (even a handful of real or augmented defects) for checkpoint selection or verify stability across at least two random seeds before line deployment.
 \item \textbf{Prioritize Feature-Calibration Over Extra Head Layers:} When optimizing lightweight discriminative detectors for edge GPUs or dedicated inspection accelerators, improving synthetic defect coverage in feature space delivers superior reliability-to-latency returns compared to bolting on attention modules or auxiliary segmentation losses.
