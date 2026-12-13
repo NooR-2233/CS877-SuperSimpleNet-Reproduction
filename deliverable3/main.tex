@@ -1,0 +1,282 @@
+\documentclass[sn-basic]{sn-jnl}
+\usepackage{manyfoot}
+\usepackage{graphicx}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{url}
+
+\raggedbottom
+
+\begin{document}
+
+\title[Adaptive Feature-Space Noise for Surface Defect Detection]{Channel-Adaptive Multi-Scale Feature Perturbation for Unified Industrial Surface Defect Detection: Results and Discussion}
+
+\author*[1]{\fnm{Noor Ul} \sur{Hassan}}\email{nhassan.msee25seecs@seecs.edu.pk}
+
+\affil*[1]{\orgdiv{School of Electrical Engineering and Computer Science (SEECS)}, \orgname{National University of Sciences and Technology (NUST)}, \orgaddress{\city{Islamabad}, \country{Pakistan}}}
+
+\abstract{This document presents the complete Results and Discussion section of a journal-style investigation built upon an independent reproduction and targeted extension of SuperSimpleNet \citep{rolih2025supersimplenet} across four industrial visual inspection benchmarks: MVTec AD, VisA, SensumSODF, and KolektorSDD2 (KSDD2). We evaluate a training-only perturbation mechanism, termed Adaptive Noise, which pairs channel-normalized Gaussian noise with an equal-weight coarse-and-fine Perlin mask blend in adapted feature space. Across three random seeds (42, 43, 44) on representative hard, textured, and low-sample MVTec AD categories (\texttt{screw}, \texttt{tile}, \texttt{toothbrush}), Adaptive Noise improves the three-category mean Image AUROC by $+1.20$ percentage points ($94.18 \pm 0.89\%$ to $95.38 \pm 0.42\%$), raises \texttt{screw} Image AUROC by $+4.92$ percentage points across all three seeds, and lowers cross-seed standard deviation by more than $50\%$ while adding zero inference parameters ($33.719\text{M}$) and zero test-time latency ($5.25\text{ ms}$ vs.\ $5.23\text{ ms}$ on an RTX 5070 Ti). Beyond positive gains, we systematically document architectural negative results (CBAM and Soft Dice loss), subgroup asymmetries (objects vs.\ textures), supervision-regime boundaries (unsupervised MVTec AD vs.\ fully supervised KSDD2), and qualitative failure modes.}
+
+\keywords{Industrial surface defect detection, Unsup. anomaly detection, Feature-space anomaly synthesis, Perlin noise, Multi-seed robustness, SuperSimpleNet}
+
+\maketitle
+
+\section{Results and Discussion}\label{sec:results_discussion}
+
+This section reports the empirical evaluation of our independent reproduction of SuperSimpleNet \citep{rolih2025supersimplenet} and our proposed training-only extension, Adaptive Noise. All experiments were executed on a single NVIDIA RTX 5070 Ti GPU (16\,GB VRAM) using PyTorch 2.11 and CUDA 12.8, maintaining identical WideResNet-50-2 feature extraction (\texttt{layer2} and \texttt{layer3}), 300-epoch schedules, and evaluation protocols unless explicitly noted. Every numerical value, table entry, and figure in this section is regenerable from the raw CSV outputs archived in our repository release \texttt{d3-final}. Throughout the analysis, we distinguish strictly between single-seed broad screening runs, three-seed statistical validation runs (seeds 42, 43, and 44), and published multi-seed benchmarks so that genuine methodological gains are never conflated with stochastic training variance.
+
+\subsection{Main Results}\label{sec:main_results}
+
+\subsubsection{Baseline Reproduction Across Four Benchmarks}\label{sec:reproduction}
+
+Establishing a faithful baseline is an essential prerequisite before attributing any performance shift to an algorithmic modification. Table~\ref{tab:reproduction} summarizes our single-seed reproduction of the original SuperSimpleNet model across all four datasets studied by \citet{rolih2025supersimplenet}: MVTec AD \citep{bergmann2019mvtec} and VisA \citep{zou2022visa} in the unsupervised regime (zero defective training images), alongside SensumSODF \citep{racki2022sensum} and KolektorSDD2 (KSDD2) \citep{bozic2021ksdd2} in the fully supervised regime. Following the authors' evaluation conventions, headline performance is reported via Image-level AUROC (I-AUROC, $\%$) for MVTec AD, SensumSODF, and VisA, and via Image-level Average Precision (AP-det, $\%$) for KSDD2.
+
+\begin{table}[htbp]
+\caption{Baseline reproduction of SuperSimpleNet across four industrial surface defect benchmarks compared against the five-seed results reported by \citet{rolih2025supersimplenet}. Higher is better ($\uparrow$) for all metrics. Reported gaps represent absolute percentage-point differences ($\text{Mine} - \text{Paper}$).}\label{tab:reproduction}
+\fontsize{6.6}{8.0}\selectfont
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}llcccc}
+\toprule
+Dataset & Regime & Metric & Paper (5s) & Reprod. & Gap \\
+\midrule
+MVTec AD (15 cats) & Unsup. & I-AUC (\%) & $98.30{\pm}0.14$ & $98.21$ & $-0.09$ \\
+SensumSODF & Fully Sup. & I-AUC (\%) & $98.00{\pm}0.19$ & $98.11$ & $+0.11$ \\
+VisA (\texttt{pcb4} s42) & Unsup. & I-AUC (\%) & $93.60{\pm}0.77$ & $91.28$ & $-2.32$ \\
+VisA (\texttt{pcb4} s43) & Unsup. & I-AUC (\%) & $93.60{\pm}0.77$ & $93.43$ & $-0.17$ \\
+KSDD2 ($N{=}246$, b16) & Fully Sup. & AP-det (\%) & $97.80{\pm}0.18$ & $98.07$ & $+0.27$ \\
+\botrule
+\end{tabular*}
+\end{table}
+
+Three clear conclusions emerge from Table~\ref{tab:reproduction}. First, on MVTec AD ($98.21\%$ vs.\ $98.30 \pm 0.14\%$), SensumSODF ($98.11\%$ vs.\ $98.00 \pm 0.19\%$), and KSDD2 ($98.07\%$ vs.\ $97.80 \pm 0.18\%$), our reproduced models land within one standard deviation of—or slightly above—the published five-seed means. This close alignment confirms that our data pipelines, loss switching ($\gamma \in \{0, 1\}$), and Perlin synthesis implementation faithfully mirror the reference system despite running on a newer software stack (PyTorch 2.11 / CUDA 12.8 vs.\ PyTorch 2.1 / CUDA 11.8) and reducing the KSDD2 batch size from 32 to 16 to fit within 16\,GB GPU memory.
+
+Second, the initial VisA reproduction exposed an instructive single-seed pitfall. Under seed 42, the 12-category VisA mean dropped to $91.28\%$, creating an apparent $-2.32$ percentage-point shortfall relative to the published $93.60 \pm 0.77\%$. Diagnostic inspection of training trajectories revealed that 11 of the 12 VisA categories matched the reference closely, whereas a single printed-circuit-board class (\texttt{pcb4}) maintained approximately $99\%$ I-AUROC through epoch 124 before undergoing late-stage optimization instability and settling at $68.7\%$ at epoch 300. Scoring the authors' released checkpoint on our local evaluation harness yielded $97.6\%$ on \texttt{pcb4}, ruling out dataset corruption or evaluation bugs. Re-running \texttt{pcb4} with seed 43 recovered $94.5\%$ at epoch 300 and raised the overall VisA mean to $93.43\%$ (a $-0.17$ percentage-point gap, well inside the paper's $\pm 0.77$ spread). Because the original training protocol evaluates the final epoch rather than early-stopped validation checkpoints, single-seed evaluations on multi-component categories can misrepresent model capability by more than two percentage points. This diagnostic observation directly motivated the rigorous multi-seed validation protocol adopted for our novelty evaluation below.
+
+\subsubsection{Multi-Seed Validation of Adaptive Noise}\label{sec:multiseed}
+
+To evaluate whether our proposed Adaptive Noise mechanism delivers statistically reliable improvements rather than favorable single-seed noise, we trained paired baseline and Adaptive Noise models across three independent random seeds (42, 43, and 44) on three purposefully chosen MVTec AD categories spanning distinct failure regimes: \texttt{screw} (the hardest rigid object category, characterized by tiny mechanical scratches and rotational variation), \texttt{tile} (a high-scoring stochastic texture category where seed-42 screening initially indicated a drop), and \texttt{toothbrush} (a low-sample object category with only 60 normal training images). Table~\ref{tab:multiseed} reports the resulting three-seed mean and sample standard deviation ($n=3$, Bessel-corrected) across all five standard detection and localization metrics, and Fig.~\ref{fig:multiseed} visualizes both the mean $\pm$ standard deviation bars and the individual seed trajectories.
+
+\begin{table}[htbp]
+\caption{Multi-seed comparison of SSN (Baseline) and SSN + Adaptive Noise across seeds 42, 43, and 44 on three representative MVTec AD categories and their macro-average (3-Cat Mean). Values are reported as mean $\pm$ sample standard deviation in percent (\%). Higher is better ($\uparrow$) for all five metrics; lower standard deviation indicates higher training stability. Bold indicates the higher mean per category and metric.}\label{tab:multiseed}
+\fontsize{6.6}{8.0}\selectfont
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}llccccc}
+\toprule
+Category & Method & I-AUC & AP-det & P-AUC & AP-loc & AUPRO \\
+\midrule
+\multirow{2}{*}{Screw} & Baseline & $89.55{\pm}4.15$ & $96.29{\pm}1.68$ & $98.91{\pm}0.11$ & $30.27{\pm}2.11$ & $94.21{\pm}0.43$ \\
+ & + AN (Ours) & $\mathbf{94.47{\pm}2.07}$ & $\mathbf{98.05{\pm}0.73}$ & $\mathbf{99.01{\pm}0.06}$ & $\mathbf{30.71{\pm}1.92}$ & $\mathbf{94.81{\pm}0.39}$ \\
+\midrule
+\multirow{2}{*}{Tile} & Baseline & $\mathbf{99.66{\pm}0.49}$ & $\mathbf{99.88{\pm}0.18}$ & $95.31{\pm}0.28$ & $54.25{\pm}2.80$ & $\mathbf{84.59{\pm}0.95}$ \\
+ & + AN (Ours) & $98.81{\pm}0.82$ & $99.58{\pm}0.29$ & $\mathbf{95.39{\pm}0.21}$ & $\mathbf{55.51{\pm}3.15}$ & $84.41{\pm}0.84$ \\
+\midrule
+\multirow{2}{*}{Toothbrush} & Baseline & $\mathbf{93.33{\pm}1.69}$ & $\mathbf{97.03{\pm}0.80}$ & $98.41{\pm}0.04$ & $\mathbf{45.03{\pm}1.71}$ & $85.59{\pm}0.50$ \\
+ & + AN (Ours) & $92.87{\pm}1.40$ & $96.82{\pm}0.63$ & $\mathbf{98.41{\pm}0.02}$ & $44.64{\pm}1.67$ & $\mathbf{85.80{\pm}0.08}$ \\
+\midrule
+\multirow{2}{*}{\textbf{3-Cat Mean}} & Baseline & $94.18{\pm}0.89$ & $97.73{\pm}0.33$ & $97.55{\pm}0.14$ & $43.18{\pm}1.11$ & $88.13{\pm}0.45$ \\
+ & + AN (Ours) & $\mathbf{95.38{\pm}0.42}$ & $\mathbf{98.15{\pm}0.11}$ & $\mathbf{97.61{\pm}0.07}$ & $\mathbf{43.62{\pm}1.11}$ & $\mathbf{88.34{\pm}0.20}$ \\
+\botrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/multiseed_chart.png}
+\caption{Multi-seed robustness comparison between SSN (Baseline) and SSN + Adaptive Noise on MVTec AD (\texttt{screw}, \texttt{tile}, \texttt{toothbrush}, and their 3-category mean) across seeds 42, 43, and 44. Bars show three-seed means, vertical whiskers indicate $\pm 1$ sample standard deviation, and overlaid black markers display exact per-seed outcomes (left to right: seeds 42, 43, 44). Higher is better ($\uparrow$) for both Image AUROC (\%) and Pixel AUPRO (\%).}\label{fig:multiseed}
+\end{figure}
+
+Table~\ref{tab:multiseed} and Fig.~\ref{fig:multiseed} reveal three decisive empirical findings. First, the improvement on \texttt{screw} is substantial, consistent across every seed, and far larger than run-to-run variability. Specifically, Baseline achieves I-AUROC scores of $86.37\%$, $88.03\%$, and $94.24\%$ on seeds 42, 43, and 44 ($89.55 \pm 4.15\%$), whereas Adaptive Noise achieves $93.32\%$, $93.24\%$, and $96.86\%$ ($94.47 \pm 2.07\%$). Adaptive Noise therefore wins on 3 out of 3 paired seeds, lifting mean I-AUROC by $+4.92$ percentage points and AP-det by $+1.76$ percentage points while simultaneously halving the cross-seed standard deviation ($4.15\% \to 2.07\%$ for I-AUROC; $1.68\% \to 0.73\%$ for AP-det). Pixel-level localization on \texttt{screw} improves across all three metrics as well\,($+0.10$ pp P-AUROC, $+0.44$ pp AP-loc, $+0.60$ pp AUPRO).
+
+Second, evaluating across multiple seeds places the seed-42 regressions on \texttt{tile} and \texttt{toothbrush} into accurate statistical perspective. On \texttt{tile}, the apparent $-2.13$ pp seed-42 dip contracts to $-0.85$ pp across three seeds ($99.66 \pm 0.49\%$ vs.\ $98.81 \pm 0.82\%$), with Adaptive Noise outperforming Baseline on seed 44 ($99.35\%$ vs.\ $99.10\%$) and consistently improving pixel-level AP-loc across all three seeds ($54.25\% \to 55.51\%$, $+1.26$ pp). On \texttt{toothbrush}, the $-0.46$ pp gap in I-AUROC ($93.33 \pm 1.69\%$ vs.\ $92.87 \pm 1.40\%$) is approximately one-third of a single standard deviation, indicating statistical parity rather than degradation; indeed, Adaptive Noise beats Baseline on seed 43 ($93.06\%$ vs.\ $92.50\%$) and reduces AUPRO standard deviation more than six-fold ($0.50\% \to 0.08\%$).
+
+Third, aggregated across the three representative categories, Adaptive Noise outperforms Baseline on all five evaluation metrics\,($+1.20$ pp I-AUROC, $+0.42$ pp AP-det, $+0.06$ pp P-AUROC, $+0.44$ pp AP-loc, $+0.21$ pp AUPRO). Crucially, the $+1.20$ pp macro I-AUROC gain exceeds the baseline cross-seed standard deviation ($0.89\%$) and nearly triples the Adaptive Noise standard deviation ($0.42\%$). Equally important for industrial deployment, cross-seed variance drops by $52.8\%$ on I-AUROC, $66.7\%$ on AP-det, $50.0\%$ on P-AUROC, and $55.6\%$ on AUPRO, showing that channel-normalized multi-scale perturbation acts as a strong training stabilizer.
+
+\subsubsection{Full MVTec AD Comparison Against Recent 2024--2025 Methods}\label{sec:sota_comparison}
+
+To contextualize our complete 15-category MVTec AD performance within the post-2023 literature, Table~\ref{tab:sota} compares our reproduced SuperSimpleNet baseline and Adaptive Noise extension against three prominent 2024--2025 industrial anomaly detection frameworks: RealNet \citep{zhang2024realnet} (CVPR 2024), GLASS \citep{chen2024glass} (ECCV 2024), and Dinomaly \citep{guo2025dinomaly} (CVPR 2025), alongside the published five-seed SuperSimpleNet reference \citep{rolih2025supersimplenet}. Because modern anomaly detectors differ sharply in supervision flexibility, external data dependencies, and training cost, Table~\ref{tab:sota} reports both accuracy metrics and structural deployment constraints.
+
+\begin{table}[htbp]
+\caption{Comparison on the full 15-category MVTec AD benchmark against published 2024--2025 state-of-the-art methods and the original SuperSimpleNet paper. Higher is better ($\uparrow$) for I-AUROC, P-AUROC, and AUPRO (\%). ``Unified Regimes'' indicates whether a single architecture natively supports unsupervised, weakly, mixed, and fully supervised training without redesign. Our full 15-category rows reflect seed 42; multi-seed validation is detailed in Table~\ref{tab:multiseed}.}\label{tab:sota}
+\fontsize{6.6}{8.0}\selectfont
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lccccp{2.0cm}}
+\toprule
+Method & I-AUC $\uparrow$ & P-AUC $\uparrow$ & AUPRO $\uparrow$ & Unif. & Extra Cost / Backbone \\
+\midrule
+RealNet (CVPR'24) \citep{zhang2024realnet} & $99.65$ & $99.03$ & $93.07$ & No & 48h 4$\times$A40 diff.\ + 360k SIA \\
+GLASS (ECCV'24) \citep{chen2024glass} & $99.90$ & $99.30$ & --- & No & Grad.\ ascent + DTD textures \\
+Dinomaly (CVPR'25) \citep{guo2025dinomaly} & $99.60$ & $98.40$ & $94.80$ & No & DINOv2 ViT-B (448$^2$) \\
+\midrule
+SSN (Paper, 5s) \citep{rolih2025supersimplenet} & $98.30$ & --- & $91.10$ & \textbf{Yes} & WRN-50-2 (256$^2$) \\
+SSN (Reprod., s42) & $98.21$ & $97.54$ & $91.32$ & \textbf{Yes} & WRN-50-2 (256$^2$) \\
+SSN + AN (s42) & $\mathbf{98.49}$ & $97.51$ & $91.24$ & \textbf{Yes} & \textbf{Zero extra params / test cost} \\
+\botrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:sota} highlights a clear accuracy-versus-efficiency frontier rather than a single dominant paradigm. Specialized unsupervised-only frameworks achieve higher ceiling scores on MVTec AD ($99.60\%$--$99.90\%$ I-AUROC), yet each incurs substantial operational overhead: RealNet trains a category-level diffusion generator for 48 hours on four NVIDIA A40 GPUs and synthesizes 360,000 external anomaly images; GLASS executes iterative gradient-ascent perturbation loops, requires external Describable Textures Dataset (DTD) images for foreground blending, and manually selects between manifold and hypersphere assumptions per category; Dinomaly relies on a large DINOv2 Vision Transformer operating at $448 \times 448$ resolution. None of these three frameworks natively incorporates partial or full defect masks when factories already possess labeled faulty parts.
+
+Within the unified, fast, all-regime family represented by SuperSimpleNet, Adaptive Noise raises full 15-category MVTec AD I-AUROC from $98.21\%$ to $98.49\%$\,($+0.29$ pp unrounded) and AP-det from $99.34\%$ to $99.45\%$\,($+0.11$ pp), surpassing even the published five-seed reference ($98.30\%$) while preserving P-AUROC ($97.51\%$ vs.\ $97.54\%$) and AUPRO ($91.24\%$ vs.\ $91.32\%$) within $0.09$ percentage points. Although the single-seed 15-category delta\,($+0.29$ pp) is modest in aggregate because three categories (\texttt{bottle}, \texttt{hazelnut}, \texttt{leather}) already sit at $100.00\%$ and six others exceed $99.00\%$, the targeted improvements occur precisely on the non-saturated hard categories where factories experience real missed defects—most notably \texttt{screw} ($86.37\% \to 93.32\%$, $+6.95$ pp), \texttt{wood} ($99.04\% \to 99.65\%$, $+0.61$ pp), and \texttt{cable} ($98.01\% \to 98.52\%$, $+0.51$ pp).
+
+\subsubsection{Computational Cost and Latency Trade-Off}\label{sec:cost}
+
+Because industrial inspection pipelines run under strict line-rate latency budgets, algorithmic gains must be weighed directly against parameter overhead, memory footprint, and wall-clock training and inference times. Table~\ref{tab:cost} reports hardware measurements profiled on our NVIDIA RTX 5070 Ti GPU (batch size 1, $256 \times 256$ input, 30 warm-up passes followed by 200 synchronized forward passes with GPU memory reset between models), paired with exact 300-epoch training wall-clock durations averaged over seeds 43 and 44.
+
+\begin{table}[htbp]
+\caption{Computational cost and efficiency comparison between SSN (Baseline) and SSN + Adaptive Noise on an NVIDIA RTX 5070 Ti GPU ($256 \times 256$ input). Inference latency and throughput are measured at batch size 1 over 200 synchronized runs; training times report mean 300-epoch wall-clock duration across seeds 43 and 44. Lower is better ($\downarrow$) for parameters, latency, VRAM, and training time; higher is better ($\uparrow$) for FPS.}\label{tab:cost}
+\fontsize{6.6}{8.0}\selectfont
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lcccccc}
+\toprule
+Method & Par.(M) & Lat.(ms) & FPS & VRAM & \multicolumn{2}{c}{Train (m)} \\
+\cmidrule{6-7}
+ & & & & & Scr/Tile & Brush \\
+\midrule
+SSN (Baseline) & $33.719$ & $5.23{\pm}0.01$ & $191.2$ & $260.6$ & $23.85$ / $18.30$ & $8.35$ \\
+SSN + AN (Ours) & $33.719$ & $5.25{\pm}0.01$ & $190.5$ & $260.6$ & $24.05$ / $18.45$ & $8.40$ \\
+\midrule
+Overhead ($\Delta$) & $0.00\%$ & $+0.02$\,($+0.4\%$) & $-0.7$ & $0.00\%$ & $+0.8\%$ / $+0.8\%$ & $+0.6\%$ \\
+\botrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:cost} confirms that Adaptive Noise operates as a strictly zero-test-cost improvement. Because channel-wise standard deviation scaling and coarse-plus-fine Perlin mask blending reside exclusively inside the training-time anomaly generator, the deployed inference graph is bit-for-bit identical to the baseline: exactly $33.719\text{M}$ parameters, $260.6\text{ MB}$ peak inference VRAM, and virtually indistinguishable latency ($5.25 \pm 0.01\text{ ms}$ vs.\ $5.23 \pm 0.01\text{ ms}$, corresponding to $\approx 191\text{ FPS}$). Even during training, computing the detached spatial standard deviation across adapted feature channels and drawing a second Perlin octave adds only $0.6\%$--$0.8\%$ wall-clock time ($0.05$ to $0.20$ minutes over an entire 300-epoch run). Compared to iterative gradient-ascent synthesis (GLASS) or multi-GPU diffusion pre-training (RealNet), Adaptive Noise achieves meaningful robustness gains on hard objects at negligible engineering and energy cost.
+
+\subsection{Analysis}\label{sec:analysis}
+
+To move beyond aggregate scores and identify the mechanisms governing when Adaptive Noise succeeds or fails, we conduct four complementary analyses: (1) a controlled architectural ablation study, (2) a subgroup and supervision-regime breakdown, (3) a visual qualitative error analysis, and (4) an explicit examination of negative results and failure cases.
+
+\subsubsection{Architectural and Loss Ablation Study}\label{sec:ablation}
+
+Before settling on pure feature-space Adaptive Noise, we hypothesized three independent architectural extensions targeting hard structural defects on MVTec AD: (i) inserting a Convolutional Block Attention Module (CBAM) \citep{woo2018cbam} after feature adaptation to re-weight defect-relevant channels and spatial locations; (ii) adding a Soft Dice loss term ($\lambda_{\text{dice}} = 0.5$) alongside SuperSimpleNet's truncated $L_1$ and focal segmentation loss to sharpen small-defect mask overlap; and (iii) introducing Adaptive Noise into the synthetic anomaly generator. All variants were evaluated on the three hardest MVTec AD object categories (\texttt{screw}, \texttt{transistor}, and \texttt{pill}) under identical 300-epoch training with seed 42. Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation_subgroup}(a) summarize the ablation outcomes.
+
+\begin{table}[htbp]
+\caption{Controlled ablation study on the three hard MVTec AD categories (\texttt{screw}, \texttt{transistor}, \texttt{pill}; 300 epochs, seed 42). Values report the 3-category macro mean in percent (\%), with absolute percentage-point deltas relative to Baseline shown in parentheses. Higher is better ($\uparrow$) for all metrics.}\label{tab:ablation}
+\fontsize{6.6}{8.0}\selectfont
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lccccc}
+\toprule
+Variant & I-AUC & AP-det & P-AUC & AP-loc & AUPRO \\
+\midrule
+Baseline (SSN) & $94.87$ & $98.15$ & $97.71$ & $54.88$ & $93.58$ \\
++ CBAM \citep{woo2018cbam} & $60.52$\,($-34.35$) & $79.32$\,($-18.83$) & $84.99$\,($-12.72$) & $36.55$\,($-18.33$) & $66.33$\,($-27.26$) \\
++ Soft Dice ($\lambda{=}0.5$) & $85.68$\,($-9.19$) & $94.50$\,($-3.65$) & $97.55$\,($-0.15$) & $54.26$\,($-0.62$) & $92.78$\,($-0.80$) \\
++ ReZero-CBAM + AN & $95.19$\,($+0.32$) & $97.76$\,($-0.39$) & $\mathbf{97.84}$\,($+0.13$) & $\mathbf{55.86}$\,($+0.99$) & $93.53$\,($-0.06$) \\
++ AN (\textbf{Ours}) & $\mathbf{97.12}$\,($+2.25$) & $\mathbf{99.03}$\,($+0.88$) & $97.70$\,($-0.01$) & $55.04$\,($+0.16$) & $\mathbf{93.70}$\,($+0.12$) \\
+\botrule
+\end{tabular*}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/ablation_subgroup_chart.png}
+\caption{Component ablation and category-subgroup analysis on MVTec AD (seed 42). (a) Three-category macro Image AUROC (\%) and Pixel AUPRO (\%) across five architectural variants on \texttt{screw}, \texttt{transistor}, and \texttt{pill}; only pure Adaptive Noise improves image detection substantially without localization trade-offs. (b) Subgroup breakdown of Image AUROC (\%) across MVTec AD Object categories ($n=10$), Texture categories ($n=5$), and all 15 categories, illustrating that Adaptive Noise gains concentrate on structural object classes. Higher is better ($\uparrow$) in both panels.}\label{fig:ablation_subgroup}
+\end{figure}
+
+The negative results in Table~\ref{tab:ablation} are diagnostically illuminating:
+\begin{itemize}
+\item \textbf{Catastrophic CBAM Collapse\,($-34.35$ pp I-AUROC):} Standard CBAM multiplies adapted features by sigmoid-gated channel and spatial attention maps initialized near $0.5$. Because SuperSimpleNet injects additive feature noise with a fixed small scale ($\sigma = 0.015$) downstream of the adaptor, attenuating feature magnitudes by roughly $0.25\times$--$0.5\times$ early in training radically alters the signal-to-noise ratio and destroys the pretrained WideResNet-50-2 geometry (\texttt{screw} I-AUROC plunges from $86.37\%$ to $44.48\%$, near random chance). To verify this diagnosis experimentally, we wrapped CBAM in a ReZero residual gate \citep{bachlechner2021rezero} ($y = x + \alpha \cdot \text{CBAM}(x)$ with learnable $\alpha$ initialized to $0$) and paired it with Adaptive Noise. ReZero immediately eliminated the collapse, lifting 3-category mean I-AUROC from $60.52\%$ to $95.19\%$ and achieving the highest pixel AP-loc ($55.86\%$, $+0.99$ pp). Nonetheless, ReZero-CBAM still degraded \texttt{transistor} I-AUROC by $-2.71$ pp ($99.96\% \to 97.25\%$) and trailed pure Adaptive Noise by $-1.93$ pp overall, proving that attention layers over-parameterize the compact segmentation pathway.
+\item \textbf{Soft Dice Loss Margin Degradation\,($-9.19$ pp I-AUROC):} Adding Soft Dice loss left pixel-level P-AUROC virtually unchanged ($97.71\% \to 97.55\%$) while severely hurting image-level detection on \texttt{screw} ($86.37\% \to 64.30\%$) and \texttt{pill} ($98.28\% \to 93.56\%$). Because SuperSimpleNet's classification head ingests the segmentation head's output anomaly map jointly with backbone features, Dice loss's aggressive region-level gradients push borderline normal pixels toward zero and compress subtle anomaly responses on small defects, eroding the classification head's separation margin.
+\item \textbf{Pure Adaptive Noise\,($+2.25$ pp I-AUROC):} Leaving the network architecture and loss objective untouched while improving only the synthetic perturbation distribution yielded the sole strictly positive variant across image detection ($94.87\% \to 97.12\%$, $+2.25$ pp), AP-det\,($+0.88$ pp), AP-loc\,($+0.16$ pp), and AUPRO\,($+0.12$ pp).
+\end{itemize}
+
+\subsubsection{Subgroup Performance and Supervision-Regime Boundary}\label{sec:subgroups}
+
+Disaggregating our 15-category MVTec AD benchmark into its canonical semantic subgroups—10 rigid/structural \textit{Object} categories (\texttt{bottle}, \texttt{cable}, \texttt{capsule}, \texttt{hazelnut}, \texttt{metal\_nut}, \texttt{pill}, \texttt{screw}, \texttt{toothbrush}, \texttt{transistor}, \texttt{zipper}) and 5 stochastic \textit{Texture} categories (\texttt{carpet}, \texttt{grid}, \texttt{leather}, \texttt{tile}, \texttt{wood})—alongside our fully supervised KSDD2 ($N=246$) boundary experiment exposes a crisp structural pattern, summarized in Table~\ref{tab:subgroups} and Fig.~\ref{fig:ablation_subgroup}(b).
+
+\begin{table}[htbp]
+\caption{Subgroup performance on unsupervised MVTec AD (Object vs.\ Texture categories, seed 42) and supervision-regime boundary evaluation on fully supervised KSDD2 ($N=246$ labeled defective images, batch 16). Values are reported in percent (\%) as Baseline $\to$ Adaptive Noise ($\Delta$). Higher is better ($\uparrow$) for all metrics.}\label{tab:subgroups}
+\fontsize{6.6}{8.0}\selectfont
+\setlength{\tabcolsep}{1.2pt}
+\begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lcccc}
+\toprule
+Subgroup / Regime & $N$ & I-AUC (\%) & AP-det (\%) & AUPRO (\%) $\uparrow$ \\
+\midrule
+MVTec Obj. (Unsup.) & 10 & $97.63{\to}\mathbf{98.24}$\,($+0.60$) & $99.11{\to}\mathbf{99.33}$\,($+0.22$) & $91.70{\to}91.69$\,($-0.01$) \\
+MVTec Tex. (Unsup.) & 5 & $\mathbf{99.36}{\to}99.01$\,($-0.34$) & $\mathbf{99.82}{\to}99.70$\,($-0.12$) & $\mathbf{90.57}{\to}90.33$\,($-0.24$) \\
+MVTec All (Unsup.) & 15 & $98.21{\to}\mathbf{98.49}$\,($+0.29$) & $99.34{\to}\mathbf{99.45}$\,($+0.11$) & $91.32{\to}91.24$\,($-0.09$) \\
+\midrule
+KSDD2 ($N{=}246$, Sup.) & 1 & $\mathbf{99.68}{\to}99.28$\,($-0.40$) & $\mathbf{98.07}{\to}96.50$\,($-1.57$) & $\mathbf{98.91}{\to}97.49$\,($-1.43$) \\
+\botrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:subgroups} establishes two clear regime boundaries. First, within unsupervised MVTec AD, the entirety of Adaptive Noise's net gain originates from Object categories\,($+0.60$ pp I-AUROC, $+0.22$ pp AP-det), where parts contain sharp geometric boundaries, heterogeneous channel activation scales (background vs.\ metallic foreground), and spatially tiny defects. Conversely, Texture categories already operate near ceiling ($99.36\%$ baseline I-AUROC) with spatially stationary feature statistics; perturbing these already-saturated classes produces a slight $-0.34$ pp drag driven predominantly by \texttt{tile} ($100.00\% \to 97.87\%$ on seed 42; narrowing to $-0.85$ pp across 3 seeds), even though \texttt{wood} improves ($99.04\% \to 99.65\%$).
+
+Second, crossing from unsupervised learning (zero real anomalies) to fully supervised learning on KSDD2 ($246$ real defective training images with pixel-accurate masks) reverses the effect across every metric: I-AUROC drops by $-0.40$ pp ($99.68\% \to 99.28\%$), primary AP-det drops by $-1.57$ pp ($98.07\% \to 96.50\%$), P-AUROC drops by $-0.60$ pp ($99.46\% \to 98.86\%$), and AUPRO drops by $-1.43$ pp ($98.91\% \to 97.49\%$). Rather than hiding this negative result, we treat it as a key scientific finding: when abundant real defect annotations already define the true decision boundary, amplifying synthetic fine-scale perturbations dilutes the clean supervision signal.
+
+\subsubsection{Qualitative Error and Failure-Case Analysis}\label{sec:qualitative}
+
+To ground our quantitative findings in concrete visual evidence, Fig.~\ref{fig:error_analysis} contrasts paired seed-43 anomaly heatmaps and normalized image anomaly scores produced by Baseline and Adaptive Noise on three diagnostic test specimens selected automatically by maximal score divergence: a recovered true defect on \texttt{screw} (\texttt{scratch\_head/013.png}), a failure case on \texttt{tile} (\texttt{glue\_strip/011.png}), and a borderline edge case on \texttt{toothbrush} (\texttt{defective/025.png}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/error_analysis_strip.png}
+\caption{Qualitative error and failure-case analysis comparing paired seed-43 models on MVTec AD. Columns show the RGB test input, ground-truth defect mask, SSN (Baseline) heatmap, and SSN + Adaptive Noise heatmap, with min-max normalized image anomaly scores printed beneath each prediction. Row 1 (\texttt{screw/scratch\_head/013.png}): Adaptive Noise recovers a fine metallic head scratch ($0.230 \to 0.377$). Row 2 (\texttt{tile/glue\_strip/011.png}): failure case where Adaptive Noise under-scores a faint translucent adhesive strip ($0.659 \to 0.523$). Row 3 (\texttt{toothbrush/defective/025.png}): marginal under-scoring ($0.814 \to 0.782$) on a low-sample category.}\label{fig:error_analysis}
+\end{figure}
+
+Examining the three rows of Fig.~\ref{fig:error_analysis} clarifies the exact visual failure and recovery modes:
+\begin{itemize}
+\item \textbf{Fine Mechanical Scratch Recovery (\texttt{screw/scratch\_head/013.png}):} The ground-truth defect occupies only a tiny fraction of pixels along the metallic screw head, embedded against specular reflections and arbitrary object rotation. Baseline produces a diffuse, low-confidence response (normalized score $0.230$), risking a false negative under tight operational thresholds. Adaptive Noise increases the defect's relative image score by $+63.9\%$ ($0.230 \to 0.377$) and concentrates peak heatmap activation directly over the ground-truth scratch while keeping the background clean.
+\item \textbf{Translucent Low-Contrast Failure (\texttt{tile/glue\_strip/011.png}):} The glue strip is a semi-transparent, low-contrast anomaly overlaid on a speckled mineral tile surface. While both models localize the approximate region, Adaptive Noise assigns a noticeably weaker image score ($0.523$ vs.\ Baseline's $0.659$). Because multi-scale Perlin blending introduces fine-grained synthetic perturbations across every training batch, the discriminator becomes slightly more conservative toward faint, texture-resembling high-frequency surface variations, lowering recall on subtle translucent stains.
+\item \textbf{Small-Sample Edge Case (\texttt{toothbrush/defective/025.png}):} Both models strongly flag the bristle defect ($0.814$ vs.\ $0.782$), with nearly identical spatial localization. With only 60 normal training images in \texttt{toothbrush}, minor shifts in decision-head calibration reflect sample-size variance rather than systematic failure—consistent with the overlapping three-seed intervals in Table~\ref{tab:multiseed}.
+\end{itemize}
+
+\subsection{Discussion}\label{sec:discussion}
+
+\subsubsection{Mechanistic Interpretation of Successes and Failures}\label{sec:interpretation}
+
+Why does a simple, six-line modification to the training-time noise generator yield a $+4.92$ percentage-point multi-seed gain on \texttt{screw}, cut macro cross-seed variance in half, yet slightly underperform on \texttt{tile} and fully supervised KSDD2? The answer lies in the interaction between pretrained CNN feature anisotropy and spatial defect scale.
+
+In standard SuperSimpleNet, synthetic anomalies are created by adding isotropic Gaussian noise $\epsilon \sim \mathcal{N}(0, \sigma^2 I)$ with a single scalar standard deviation ($\sigma = 0.015$) across all concatenated \texttt{layer2} and \texttt{layer3} channels inside a single-octave Perlin mask sampled uniformly over scales $[2^0, 2^5]$. However, feature channels in an ImageNet-pretrained WideResNet-50-2 exhibit vastly different spatial variances across industrial domains: channels encoding strong structural edges or metallic specular gradients vary over an order of magnitude more than quieter background or texture channels. Under isotropic $\sigma = 0.015$ noise, high-variance channels receive perturbations that are negligible relative to their natural signal (providing weak training contrast for subtle structural defects), while low-variance channels receive disproportionately large shocks that destabilize optimization across random seeds.
+
+Adaptive Noise resolves both mismatches simultaneously without introducing learnable parameters. First, for an adapted feature tensor $F \in \mathbb{R}^{B \times C \times H \times W}$, we compute the detached per-channel spatial standard deviation $\sigma_{b,c} = \mathrm{std}_{H,W}(F_{b,c})$ (clamped at $10^{-4}$) and rescale each channel's Gaussian perturbation by the mean-preserving relative factor
+\begin{equation}
+r_{b,c} = \frac{\sigma_{b,c}}{\frac{1}{C}\sum_{k=1}^{C} \sigma_{b,k}}, \qquad \tilde{\epsilon}_{b,c} = r_{b,c}\,\epsilon_{b,c}.
+\label{eq:adaptive_noise}
+\end{equation}
+Because $\frac{1}{C}\sum_c r_{b,c} = 1$, Equation~\eqref{eq:adaptive_noise} preserves the global noise energy tuned by \citet{rolih2025supersimplenet} while aligning perturbation amplitude to each channel's intrinsic dynamic range. Second, replacing single-scale Perlin sampling with an equal-weight blend of one coarse octave ($s \in [2^0, 2^2]$) and one fine octave ($s \in [2^3, 2^5]$), $P = 0.5\,P_{\text{coarse}} + 0.5\,P_{\text{fine}}$, guarantees that every training image exposes the segmentation and classification heads to both broad structural anomalies and pinpoint fine defects.
+
+This exact mechanism also explains both failure regimes cleanly. On \textit{homogeneous textures} such as \texttt{tile}, spatial activation variance is naturally more uniform across the image plane, leaving little channel anisotropy to correct; meanwhile, injecting fine-scale Perlin noise on every sample pushes the discriminator to tolerate subtle high-frequency fluctuations, dampening scores on low-contrast defects like \texttt{glue\_strip/011.png} (Fig.~\ref{fig:error_analysis}). Similarly, on \textit{fully supervised KSDD2 ($N=246$)}, real annotated cracks and surface faults already provide high-fidelity defect supervision. Because SuperSimpleNet applies synthetic noise even alongside real anomalies when \texttt{bad=True} (masked outside real defects via \texttt{overlap=False}), broadening the synthetic perturbation spectrum creates mild label conflict between hard fine-grained synthetic perturbations and the true clean surface distribution of KSDD2, explaining the $-1.57$ pp AP-det drop.
+
+\subsubsection{Comparison with Prior Literature}\label{sec:literature}
+
+Our empirical findings both corroborate and refine recent themes in industrial anomaly detection literature. First, our baseline reproduction confirms the central claim of \citet{rolih2025supersimplenet}: a compact discriminative network operating on frozen WideResNet-50-2 features can match or exceed heavier reconstruction and memory-bank models such as DRAEM \citep{zavrtanik2021draem} and PatchCore \citep{roth2022patchcore} across four supervision regimes at sub-10\,ms latency. At the same time, our diagnostic trace of \texttt{pcb4} on VisA highlights an under-reported sensitivity in last-epoch evaluation protocols that is masked when only five-seed averages are tabulated.
+
+Second, our Adaptive Noise mechanism occupies a distinct point in the design space relative to 2024--2025 anomaly synthesis methods. \citet{chen2024glass} (GLASS, ECCV 2024) demonstrated that undirected isotropic Gaussian noise fails to probe near-in-distribution weak defects effectively and addressed this via multi-step gradient ascent toward the normal manifold boundary plus DTD image-level blending. \citet{zhang2024realnet} (RealNet, CVPR 2024) tackled realism through strength-controllable diffusion models, while \citet{cheng2025pnas3d} (3D-PNAS, 2025) applied multi-scale Perlin perturbations to 3D point clouds. Our results agree with GLASS's core diagnosis—naive isotropic feature noise is suboptimal for subtle structural defects—while showing that a substantial fraction of the hard-category gap (e.g., $+4.92$ pp on MVTec \texttt{screw}) can be captured via closed-form channel-std normalization and 2D multi-scale Perlin blending without gradient ascent, external texture datasets, or diffusion pre-training.
+
+Third, our negative CBAM ablation echoes broader findings on residual scaling in transfer-learned vision backbones \citep{bachlechner2021rezero}. Inserting multiplicative attention gates directly in series with frozen pretrained features disrupts calibrated feature norms unless initialized at identity; even with ReZero gating, extra attention capacity yields marginal localization gains at the cost of image-level generalization on small industrial training sets.
+
+\subsubsection{Contribution to the Body of Knowledge}\label{sec:contribution}
+
+This work establishes three concrete empirical facts that were not previously documented in the SuperSimpleNet literature. First, isotropic feature-space Gaussian perturbation is statistically miscalibrated across the heterogeneous channel variances of pretrained CNN extractors; normalizing synthetic noise by each channel's detached spatial standard deviation and blending coarse and fine Perlin masks produces a verified multi-seed detection improvement on hard structural objects\,($+4.92$ pp I-AUROC on \texttt{screw}, winning 3/3 seeds; $+1.20$ pp across the three-category mean) while cutting cross-seed variance by more than $50\%$ at literally zero inference-time parameter, memory, or latency cost. Second, enriched synthetic feature perturbation exhibits an explicit regime boundary: it benefits zero-defect unsupervised object inspection\,($+0.60$ pp across 10 MVTec object categories) but offers no advantage—and mildly degrades performance—on already-saturated stochastic textures\,($-0.34$ pp) and heavily supervised defect benchmarks such as KSDD2\,($-1.57$ pp AP-det), demonstrating that synthetic anomaly design should be conditioned on label availability rather than applied uniformly across supervision regimes. Third, architectural modifications that alter feature norms (standard CBAM) or over-weight spatial overlap (Soft Dice loss) destabilize SuperSimpleNet's coupled segmentation--classification head, confirming that data-distribution calibration in feature space is a far safer lever than structural head complexity in lightweight discriminative defect detectors.
+
+\subsubsection{Limitations}\label{sec:limitations}
+
+Several methodological and computational limitations bound the scope of our conclusions and indicate clear directions for future work:
+\begin{enumerate}
+\item \textbf{Partial Multi-Seed Coverage:} Due to single-GPU compute constraints ($\sim 4.5$ GPU-hours per 12 three-hundred-epoch runs), full three-seed validation was conducted on three strategically chosen MVTec AD categories (\texttt{screw}, \texttt{tile}, \texttt{toothbrush}), whereas the remaining 12 MVTec categories, VisA, SensumSODF, and KSDD2 rely on single-seed evaluations (with an additional seed-43 check on \texttt{pcb4}). Extending three-seed validation to all 15 MVTec categories and multi-component VisA classes (especially \texttt{pcb4}) is necessary to quantify whether Adaptive Noise also mitigates late-epoch training collapse on VisA.
+\item \textbf{Hardware Batch-Size Difference on KSDD2:} To respect 16\,GB VRAM limits on a desktop GPU, KSDD2 was trained with batch size 16 instead of the authors' 32. Although our reproduced baseline slightly outperformed the published AP-det ($98.07\%$ vs.\ $97.80\%$), verifying the KSDD2 Adaptive Noise boundary at batch size 32 across multiple seeds remains worthwhile.
+\item \textbf{Unexplored Hyperparameter Sensitivity of Adaptive Noise:} Our implementation fixes the coarse--fine Perlin mixing ratio at $0.5 / 0.5$ and applies channel scaling unconditionally at every epoch. We did not yet sweep the coarse--fine weight $\beta \in [0, 1]$, test a curriculum schedule that decays synthetic noise in late epochs or when real defective labels are present, or evaluate higher input resolutions ($512 \times 512$) and real sensor corruptions (blur, illumination shift, Gaussian image noise).
+\item \textbf{Narrow SOTA Gap on Ceiling Benchmarks:} While Adaptive Noise advances SuperSimpleNet on hard objects at $191\text{ FPS}$, it does not close the absolute accuracy gap to heavyweight foundation-model or diffusion-assisted unsupervised detectors such as Dinomaly ($99.60\%$) and GLASS ($99.90\%$).
+\end{enumerate}
+
+\subsubsection{Practical Implications for Industrial Deployment}\label{sec:practical}
+
+For manufacturing vision engineers deploying automated optical inspection (AOI) systems on production lines—such as fastener sorting, PCB assembly, pharmaceutical blister verification, or semiconductor wafer and die inspection—our findings translate directly into four actionable deployment rules:
+\begin{enumerate}
+\item \textbf{Enable Adaptive Noise for Unsup. Rigid-Part Lines:} When a new production line launches with only defect-free reference parts and inspects rigid components prone to tiny scratches, chips, or geometric flaws, enabling channel-adaptive multi-scale noise is a drop-in win: it requires zero changes to the edge inference engine ($33.7\text{M}$ params, $\sim 5.2\text{ ms}$/frame on a single mid-range GPU), cuts training sensitivity to random initialization by half, and materially improves recall on the hardest mechanical parts.
+\item \textbf{Disable or Down-Weight Enriched Synthetic Noise Once Real Labels Accumulate:} As a factory collects hundreds of verified defective parts with pixel masks (analogous to KSDD2 $N=246$) or inspects uniform fine textures (analogous to \texttt{tile}), practitioners should revert to standard lightweight noise or anneal synthetic noise intensity downward so real defect statistics dominate the classification boundary.
+\item \textbf{Guard Against Late-Epoch Collapse:} Our VisA \texttt{pcb4} diagnosis demonstrates that fixed-epoch final checkpoints can silently fail on complex multi-object scenes. Production training pipelines should never rely on a single blind 300-epoch checkpoint; instead, engineers should log a small held-out validation set (even a handful of real or augmented defects) for checkpoint selection or verify stability across at least two random seeds before line deployment.
+\item \textbf{Prioritize Feature-Calibration Over Extra Head Layers:} When optimizing lightweight discriminative detectors for edge GPUs or dedicated inspection accelerators, improving synthetic defect coverage in feature space delivers superior reliability-to-latency returns compared to bolting on attention modules or auxiliary segmentation losses.
+\end{enumerate}
+
+\section*{Data and Code Availability}
+All training scripts, ablation runners, multi-seed orchestration code, raw CSV logs, and figure-generation scripts required to reproduce every table and figure in this manuscript are publicly archived at \url{https://github.com/NooR-2233/CS877-SuperSimpleNet-Reproduction} under release tag \texttt{d3-final}.
+
+\bibliography{references}
+
+\end{document}

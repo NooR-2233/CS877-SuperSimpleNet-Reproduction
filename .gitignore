@@ -24,3 +24,18 @@ results/
 results_capsule_test/
 results_smoke_4epochs/
 results_ablation/
+
+# Deliverable 3 heavy/generated exclusions
+*.pt
+*.pth
+**/checkpoints/
+**/visual/
+**/scores/
+eval_res_authors/
+deliverable3/*.aux
+deliverable3/*.bbl
+deliverable3/*.blg
+deliverable3/*.log
+deliverable3/*.out
+deliverable3/main.pdf
+deliverable3/manuscript_plan.pdf

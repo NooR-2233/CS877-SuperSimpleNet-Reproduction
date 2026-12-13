@@ -1,0 +1,44 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=0.62in]{geometry}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{parskip}
+
+\titleformat{\section}{\large\bfseries}{}{0em}{}[\titlerule]
+\titlespacing*{\section}{0pt}{6pt}{3pt}
+\pagenumbering{gobble}
+
+\begin{document}
+
+\begin{center}
+    {\Large \textbf{CS877 Project Deliverable 3: One-Page Manuscript Plan}}\\[4pt]
+    \textbf{Student:} Noor Ul Hassan \quad|\quad \textbf{Reg.\ No.:} 583080 \quad|\quad \textbf{Institution:} SEECS, NUST Islamabad
+\end{center}
+
+\section*{1. Working Title}
+\textbf{Channel-Adaptive Multi-Scale Feature Perturbation for Unified Industrial Surface Defect Detection: Enhancing Hard-Object Robustness and Training Stability at Zero Inference Cost}
+
+\section*{2. Target Journal, Indexing Standing, and Scope Fit}
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt]
+    \item \textbf{Target Journal:} \textit{Journal of Intelligent Manufacturing} (Springer Nature).
+    \item \textbf{Indexing \& Standing:} Scopus Q1 (SJR 1.888, Q1 in Artificial Intelligence and Industrial \& Manufacturing Engineering), Web of Science SCIE Impact Factor 7.7, HEC W Category.
+    \item \textbf{Scope Fit (One Line):} The journal specifically publishes computationally efficient, deployment-ready machine learning methods for automated manufacturing quality control and published the foundational SuperSimpleNet study \emph{(Rolih et al., 2025)} that this manuscript reproduces and extends.
+\end{itemize}
+
+\section*{3. Draft Abstract (152 Words)}
+Automated visual surface inspection in modern factories must operate accurately across uneven labeling regimes while sustaining high-throughput line rates. SuperSimpleNet recently unified unsupervised, weakly, mixed, and fully supervised defect detection in a lightweight discriminative model, yet its feature-space anomaly synthesis applies isotropic Gaussian noise across heterogeneous convolutional channels and single-scale Perlin masks, causing high cross-seed variance and missed micro-defects on complex rigid parts. We introduce \textit{Adaptive Noise}, a training-only perturbation strategy that normalizes synthetic Gaussian noise by each channel's detached spatial standard deviation while blending coarse and fine Perlin masks. Across three random seeds on representative MVTec AD classes, Adaptive Noise improves three-category Image AUROC by $+1.20$ percentage points ($94.18\%$ to $95.38\%$), raises \texttt{screw} detection by $+4.92$ percentage points across all seeds, and reduces cross-seed variance by over $50\%$ at zero inference cost ($33.7\text{M}$ parameters, $5.25\text{ ms}$). Subgroup, ablation, and supervised KolektorSDD2 analyses further map its exact operational boundaries.
+
+\section*{4. Core Contributions Tied to Empirical Evidence}
+\begin{enumerate}[leftmargin=1.5em, itemsep=3pt]
+    \item \textbf{Independent Four-Benchmark Reproduction \& Stability Diagnosis (Table~1):} Faithful reproduction of SuperSimpleNet across MVTec AD ($98.21\%$ vs.\ $98.30\%$), SensumSODF ($98.11\%$ vs.\ $98.00\%$), VisA ($93.43\%$ vs.\ $93.60\%$), and KSDD2 ($98.07\%$ vs.\ $97.80\%$ AP-det), uncovering late-epoch optimization collapse on VisA \texttt{pcb4} under single-seed evaluation.
+    \item \textbf{Zero-Test-Cost Channel-Adaptive Multi-Scale Synthesis (Tables~2--4, Fig.~1):} Statistically validated three-seed gains on hard rigid objects ($+4.92$ pp I-AUROC on \texttt{screw}, 3/3 seeds won; $+1.20$ pp 3-category mean) with $>50\%$ cross-seed variance reduction, $+0.29$ pp full MVTec AD gain ($98.49\%$), and $0.00\%$ added inference parameters, VRAM ($260.6\text{ MB}$), or latency ($5.25\text{ ms}$ / $190.5\text{ FPS}$).
+    \item \textbf{Architectural Negative-Result Ablations (Table~5, Fig.~2a):} Controlled diagnosis demonstrating why standard CBAM ($-34.35$ pp collapse due to feature-norm attenuation, resolved by ReZero gating) and Soft Dice loss ($-9.19$ pp margin erosion) underperform pure feature-space perturbation.
+    \item \textbf{Regime Boundaries \& Visual Failure Analysis (Table~6, Figs.~2b \& 3):} Systematic delineation of where synthetic perturbation helps (unsupervised objects: $+0.60$ pp) versus hurts (saturated textures: $-0.34$ pp; fully supervised KSDD2 $N=246$: $-1.57$ pp AP-det), backed by paired heatmap error analysis on \texttt{screw}, \texttt{tile}, and \texttt{toothbrush}.
+\end{enumerate}
+
+\section*{5. Reproducibility Artifact}
+GitHub Repository (Release Tag \texttt{d3-final}): \url{https://github.com/NooR-2233/CS877-SuperSimpleNet-Reproduction}
+
+\end{document}
