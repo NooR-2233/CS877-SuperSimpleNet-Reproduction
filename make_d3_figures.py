@@ -28,11 +28,11 @@ base_df = pd.read_csv("results_ablation/baseline_mvtec15.csv").set_index("catego
 hard_cats = ["screw", "transistor", "pill"]
 
 ablation_specs = [
-    ("Baseline", base_df.loc[hard_cats]),
+    ("SSN\n(Baseline)", base_df.loc[hard_cats]),
     ("+ CBAM", pd.read_csv("results_ablation/cbam/mvtec/1/last.csv").set_index("category").loc[hard_cats]),
     ("+ Soft Dice", pd.read_csv("results_ablation/dice/mvtec/1/last.csv").set_index("category").loc[hard_cats]),
     ("+ ReZero-CBAM\n+ AN", pd.read_csv("results_ablation/res_cbam_adaptive/mvtec/1/last.csv").set_index("category").loc[hard_cats]),
-    ("+ Adaptive Noise\n(Ours)", pd.read_csv("results_ablation/adaptive_noise/mvtec/1/last.csv").set_index("category").loc[hard_cats]),
+    ("SSN + AN\n(Ours)", pd.read_csv("results_ablation/adaptive_noise/mvtec/1/last.csv").set_index("category").loc[hard_cats]),
 ]
 
 names = [s[0] for s in ablation_specs]
@@ -66,8 +66,8 @@ x2 = np.arange(len(order))
 base_sub = sub_df["I-AUROC (Base)"].astype(float).values
 an_sub = sub_df["I-AUROC (AN)"].astype(float).values
 
-s1 = ax2.bar(x2 - w / 2, base_sub, w, label="Baseline (SSN)", color="#4C72B0", edgecolor="black", linewidth=0.6)
-s2 = ax2.bar(x2 + w / 2, an_sub, w, label="+ Adaptive Noise (Ours)", color="#DD8452", edgecolor="black", linewidth=0.6)
+s1 = ax2.bar(x2 - w / 2, base_sub, w, label="SSN (Baseline)", color="#4C72B0", edgecolor="black", linewidth=0.6)
+s2 = ax2.bar(x2 + w / 2, an_sub, w, label="SSN + Adaptive Noise (Ours)", color="#DD8452", edgecolor="black", linewidth=0.6)
 
 for bars in (s1, s2):
     for bar in bars:
@@ -193,7 +193,7 @@ for cat, mode, title_prefix in case_specs:
     })
 
 fig, axes = plt.subplots(3, 4, figsize=(11.5, 8.2), dpi=300)
-col_titles = ["Input Test Image", "Ground Truth Mask", "Baseline (SSN) Heatmap", "+ Adaptive Noise (Ours) Heatmap"]
+col_titles = ["Input Test Image", "Ground Truth Mask", "SSN (Baseline) Heatmap", "SSN + Adaptive Noise (Ours) Heatmap"]
 
 for r, item in enumerate(selections):
     axes[r, 0].imshow(item["img"])

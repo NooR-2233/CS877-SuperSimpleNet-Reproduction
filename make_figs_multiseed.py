@@ -8,7 +8,7 @@ cats = ["screw", "tile", "toothbrush"]
 cat_labels = ["Screw", "Tile", "Toothbrush", "3-Cat Mean"]
 variants = ["baseline", "adaptive_noise"]
 colors = {"baseline": "#4C72B0", "adaptive_noise": "#DD8452"}
-labels = {"baseline": "Baseline (SuperSimpleNet)", "adaptive_noise": "+ Adaptive Noise (Ours)"}
+labels = {"baseline": "SSN (Baseline)", "adaptive_noise": "SSN + Adaptive Noise (Ours)"}
 
 metrics = [("I-AUROC", "Image AUROC (%) ↑"), ("AUPRO", "Pixel AUPRO (%) ↑")]
 

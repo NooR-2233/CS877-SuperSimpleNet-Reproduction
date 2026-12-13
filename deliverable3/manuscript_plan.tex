@@ -27,7 +27,7 @@
     \item \textbf{Scope Fit (One Line):} The journal specifically publishes computationally efficient, deployment-ready machine learning methods for automated manufacturing quality control and published the foundational SuperSimpleNet study \emph{(Rolih et al., 2025)} that this manuscript reproduces and extends.
 \end{itemize}
 
-\section*{3. Draft Abstract (152 Words)}
+\section*{3. Draft Abstract (149 Words)}
 Automated visual surface inspection in modern factories must operate accurately across uneven labeling regimes while sustaining high-throughput line rates. SuperSimpleNet recently unified unsupervised, weakly, mixed, and fully supervised defect detection in a lightweight discriminative model, yet its feature-space anomaly synthesis applies isotropic Gaussian noise across heterogeneous convolutional channels and single-scale Perlin masks, causing high cross-seed variance and missed micro-defects on complex rigid parts. We introduce \textit{Adaptive Noise}, a training-only perturbation strategy that normalizes synthetic Gaussian noise by each channel's detached spatial standard deviation while blending coarse and fine Perlin masks. Across three random seeds on representative MVTec AD classes, Adaptive Noise improves three-category Image AUROC by $+1.20$ percentage points ($94.18\%$ to $95.38\%$), raises \texttt{screw} detection by $+4.92$ percentage points across all seeds, and reduces cross-seed variance by over $50\%$ at zero inference cost ($33.7\text{M}$ parameters, $5.25\text{ ms}$). Subgroup, ablation, and supervised KolektorSDD2 analyses further map its exact operational boundaries.
 
 \section*{4. Core Contributions Tied to Empirical Evidence}

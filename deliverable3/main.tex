@@ -35,7 +35,7 @@ This section reports the empirical evaluation of our independent reproduction of
 Establishing a faithful baseline is an essential prerequisite before attributing any performance shift to an algorithmic modification. Table~\ref{tab:reproduction} summarizes our single-seed reproduction of the original SuperSimpleNet model across all four datasets studied by \citet{rolih2025supersimplenet}: MVTec AD \citep{bergmann2019mvtec} and VisA \citep{zou2022visa} in the unsupervised regime (zero defective training images), alongside SensumSODF \citep{racki2022sensum} and KolektorSDD2 (KSDD2) \citep{bozic2021ksdd2} in the fully supervised regime. Following the authors' evaluation conventions, headline performance is reported via Image-level AUROC (I-AUROC, $\%$) for MVTec AD, SensumSODF, and VisA, and via Image-level Average Precision (AP-det, $\%$) for KSDD2.
 
 \begin{table}[htbp]
-\caption{Baseline reproduction of SuperSimpleNet across four industrial surface defect benchmarks compared against the five-seed results reported by \citet{rolih2025supersimplenet}. Higher is better ($\uparrow$) for all metrics. Reported gaps represent absolute percentage-point differences ($\text{Mine} - \text{Paper}$); I-AUC denotes I-AUROC and b16 denotes batch size 16.}\label{tab:reproduction}
+\caption{Baseline reproduction of SuperSimpleNet across four industrial surface defect benchmarks compared against the five-seed results reported by \citet{rolih2025supersimplenet}. Higher is better ($\uparrow$) for all metrics. Reported gaps represent absolute percentage-point differences ($\text{Reprod.} - \text{Paper}$). Abbreviations: Unsup.\ = unsupervised; Fully Sup.\ = fully supervised; I-AUC = Image AUROC; b16 = batch size 16.}\label{tab:reproduction}
 \fontsize{6.6}{8.0}\selectfont
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}llcccc}
@@ -60,24 +60,24 @@ Second, the initial VisA reproduction exposed an instructive single-seed pitfall
 To evaluate whether our proposed Adaptive Noise mechanism delivers statistically reliable improvements rather than favorable single-seed noise, we trained paired baseline and Adaptive Noise models across three independent random seeds (42, 43, and 44) on three purposefully chosen MVTec AD categories spanning distinct failure regimes: \texttt{screw} (the hardest rigid object category, characterized by tiny mechanical scratches and rotational variation), \texttt{tile} (a high-scoring stochastic texture category where seed-42 screening initially indicated a drop), and \texttt{toothbrush} (a low-sample object category with only 60 normal training images). Table~\ref{tab:multiseed} reports the resulting three-seed mean and sample standard deviation ($n=3$, Bessel-corrected) across all five standard detection and localization metrics, and Fig.~\ref{fig:multiseed} visualizes both the mean $\pm$ standard deviation bars and the individual seed trajectories.
 
 \begin{table}[htbp]
-\caption{Multi-seed comparison of SSN (Baseline) and SSN + Adaptive Noise across seeds 42, 43, and 44 on three representative MVTec AD categories and their macro-average (3-Cat Mean). Values are reported as mean $\pm$ sample standard deviation in percent (\%). Higher is better ($\uparrow$) for all five metrics; lower standard deviation indicates higher training stability. Bold indicates the higher mean per category and metric.}\label{tab:multiseed}
+\caption{Multi-seed comparison of SSN (Baseline) and SSN + Adaptive Noise across seeds 42, 43, and 44 on three representative MVTec AD categories and their macro-average (3-Cat Mean). Values are reported as mean $\pm$ sample standard deviation in percent (\%). Higher is better ($\uparrow$) for all five metrics; lower standard deviation indicates higher training stability. Bold indicates the higher mean (or lower standard deviation on ties) per category and metric. SSN = SuperSimpleNet; AN = Adaptive Noise; I-AUC / P-AUC = Image / Pixel AUROC.}\label{tab:multiseed}
 \fontsize{6.6}{8.0}\selectfont
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}llccccc}
 \toprule
 Category & Method & I-AUC & AP-det & P-AUC & AP-loc & AUPRO \\
 \midrule
-\multirow{2}{*}{Screw} & Baseline & $89.55{\pm}4.15$ & $96.29{\pm}1.68$ & $98.91{\pm}0.11$ & $30.27{\pm}2.11$ & $94.21{\pm}0.43$ \\
- & + AN (Ours) & $\mathbf{94.47{\pm}2.07}$ & $\mathbf{98.05{\pm}0.73}$ & $\mathbf{99.01{\pm}0.06}$ & $\mathbf{30.71{\pm}1.92}$ & $\mathbf{94.81{\pm}0.39}$ \\
+\multirow{2}{*}{Screw} & SSN (Baseline) & $89.55{\pm}4.15$ & $96.29{\pm}1.68$ & $98.91{\pm}0.11$ & $30.27{\pm}2.11$ & $94.21{\pm}0.43$ \\
+ & SSN + AN (Ours) & $\mathbf{94.47{\pm}2.07}$ & $\mathbf{98.05{\pm}0.73}$ & $\mathbf{99.01{\pm}0.06}$ & $\mathbf{30.71{\pm}1.92}$ & $\mathbf{94.81{\pm}0.39}$ \\
 \midrule
-\multirow{2}{*}{Tile} & Baseline & $\mathbf{99.66{\pm}0.49}$ & $\mathbf{99.88{\pm}0.18}$ & $95.31{\pm}0.28$ & $54.25{\pm}2.80$ & $\mathbf{84.59{\pm}0.95}$ \\
- & + AN (Ours) & $98.81{\pm}0.82$ & $99.58{\pm}0.29$ & $\mathbf{95.39{\pm}0.21}$ & $\mathbf{55.51{\pm}3.15}$ & $84.41{\pm}0.84$ \\
+\multirow{2}{*}{Tile} & SSN (Baseline) & $\mathbf{99.66{\pm}0.49}$ & $\mathbf{99.88{\pm}0.18}$ & $95.31{\pm}0.28$ & $54.25{\pm}2.80$ & $\mathbf{84.59{\pm}0.95}$ \\
+ & SSN + AN (Ours) & $98.81{\pm}0.82$ & $99.58{\pm}0.29$ & $\mathbf{95.39{\pm}0.21}$ & $\mathbf{55.51{\pm}3.15}$ & $84.41{\pm}0.84$ \\
 \midrule
-\multirow{2}{*}{Toothbrush} & Baseline & $\mathbf{93.33{\pm}1.69}$ & $\mathbf{97.03{\pm}0.80}$ & $98.41{\pm}0.04$ & $\mathbf{45.03{\pm}1.71}$ & $85.59{\pm}0.50$ \\
- & + AN (Ours) & $92.87{\pm}1.40$ & $96.82{\pm}0.63$ & $\mathbf{98.41{\pm}0.02}$ & $44.64{\pm}1.67$ & $\mathbf{85.80{\pm}0.08}$ \\
+\multirow{2}{*}{Toothbrush} & SSN (Baseline) & $\mathbf{93.33{\pm}1.69}$ & $\mathbf{97.03{\pm}0.80}$ & $98.41{\pm}0.04$ & $\mathbf{45.03{\pm}1.71}$ & $85.59{\pm}0.50$ \\
+ & SSN + AN (Ours) & $92.87{\pm}1.40$ & $96.82{\pm}0.63$ & $\mathbf{98.41{\pm}0.02}$ & $44.64{\pm}1.67$ & $\mathbf{85.80{\pm}0.08}$ \\
 \midrule
-\multirow{2}{*}{\textbf{3-Cat Mean}} & Baseline & $94.18{\pm}0.89$ & $97.73{\pm}0.33$ & $97.55{\pm}0.14$ & $43.18{\pm}1.11$ & $88.13{\pm}0.45$ \\
- & + AN (Ours) & $\mathbf{95.38{\pm}0.42}$ & $\mathbf{98.15{\pm}0.11}$ & $\mathbf{97.61{\pm}0.07}$ & $\mathbf{43.62{\pm}1.11}$ & $\mathbf{88.34{\pm}0.20}$ \\
+\multirow{2}{*}{\textbf{3-Cat Mean}} & SSN (Baseline) & $94.18{\pm}0.89$ & $97.73{\pm}0.33$ & $97.55{\pm}0.14$ & $43.18{\pm}1.11$ & $88.13{\pm}0.45$ \\
+ & SSN + AN (Ours) & $\mathbf{95.38{\pm}0.42}$ & $\mathbf{98.15{\pm}0.11}$ & $\mathbf{97.61{\pm}0.07}$ & $\mathbf{43.62{\pm}1.11}$ & $\mathbf{88.34{\pm}0.20}$ \\
 \botrule
 \end{tabular*}
 \end{table}
@@ -85,7 +85,7 @@ Category & Method & I-AUC & AP-det & P-AUC & AP-loc & AUPRO \\
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/multiseed_chart.png}
-\caption{Multi-seed robustness comparison between SSN (Baseline) and SSN + Adaptive Noise on MVTec AD (\texttt{screw}, \texttt{tile}, \texttt{toothbrush}, and their 3-category mean) across seeds 42, 43, and 44. Bars show three-seed means, vertical whiskers indicate $\pm 1$ sample standard deviation, and overlaid black markers display exact per-seed outcomes (left to right: seeds 42, 43, 44). Higher is better ($\uparrow$) for both Image AUROC (\%) and Pixel AUPRO (\%).}\label{fig:multiseed}
+\caption{Multi-seed robustness comparison between SSN (Baseline) and SSN + Adaptive Noise (Ours) on MVTec AD (\texttt{screw}, \texttt{tile}, \texttt{toothbrush}, and their 3-category mean) across seeds 42, 43, and 44. Bars show three-seed means, vertical whiskers indicate $\pm 1$ sample standard deviation, and overlaid black markers display exact per-seed outcomes (left to right: seeds 42, 43, 44). Higher is better ($\uparrow$) for both Image AUROC (\%) and Pixel AUPRO (\%).}\label{fig:multiseed}
 \end{figure}
 
 Table~\ref{tab:multiseed} and Fig.~\ref{fig:multiseed} reveal three decisive empirical findings. First, the improvement on \texttt{screw} is substantial, consistent across every seed, and far larger than run-to-run variability. Specifically, Baseline achieves I-AUROC scores of $86.37\%$, $88.03\%$, and $94.24\%$ on seeds 42, 43, and 44 ($89.55 \pm 4.15\%$), whereas Adaptive Noise achieves $93.32\%$, $93.24\%$, and $96.86\%$ ($94.47 \pm 2.07\%$). Adaptive Noise therefore wins on 3 out of 3 paired seeds, lifting mean I-AUROC by $+4.92$ percentage points and AP-det by $+1.76$ percentage points while simultaneously halving the cross-seed standard deviation ($4.15\% \to 2.07\%$ for I-AUROC; $1.68\% \to 0.73\%$ for AP-det). Pixel-level localization on \texttt{screw} improves across all three metrics as well\,($+0.10$ pp P-AUROC, $+0.44$ pp AP-loc, $+0.60$ pp AUPRO).
@@ -99,7 +99,7 @@ Third, aggregated across the three representative categories, Adaptive Noise out
 To contextualize our complete 15-category MVTec AD performance within the post-2023 literature, Table~\ref{tab:sota} compares our reproduced SuperSimpleNet baseline and Adaptive Noise extension against three prominent 2024--2025 industrial anomaly detection frameworks: RealNet \citep{zhang2024realnet} (CVPR 2024), GLASS \citep{chen2024glass} (ECCV 2024), and Dinomaly \citep{guo2025dinomaly} (CVPR 2025), alongside the published five-seed SuperSimpleNet reference \citep{rolih2025supersimplenet}. Because modern anomaly detectors differ sharply in supervision flexibility, external data dependencies, and training cost, Table~\ref{tab:sota} reports both accuracy metrics and structural deployment constraints.
 
 \begin{table}[htbp]
-\caption{Comparison on the full 15-category MVTec AD benchmark against published 2024--2025 state-of-the-art methods and the original SuperSimpleNet paper. Higher is better ($\uparrow$) for I-AUROC, P-AUROC, and AUPRO (\%). ``Unified Regimes'' indicates whether a single architecture natively supports unsupervised, weakly, mixed, and fully supervised training without redesign. Our full 15-category rows reflect seed 42; multi-seed validation is detailed in Table~\ref{tab:multiseed}.}\label{tab:sota}
+\caption{Comparison on the full 15-category MVTec AD benchmark against published 2024--2025 state-of-the-art methods and the original SuperSimpleNet paper. Higher is better ($\uparrow$) for I-AUROC, P-AUROC, and AUPRO (\%). ``Unified Regimes'' indicates whether a single architecture natively supports unsupervised, weakly, mixed, and fully supervised training without redesign. Our full 15-category rows reflect seed 42; multi-seed validation is detailed in Table~\ref{tab:multiseed}. Abbreviations: SSN = SuperSimpleNet; AN = Adaptive Noise; Unif.\ = unified regimes; ``---'' indicates metrics not reported in the original paper.}\label{tab:sota}
 \fontsize{6.6}{8.0}\selectfont
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lccccp{2.0cm}}
@@ -111,8 +111,8 @@ GLASS (ECCV'24) \citep{chen2024glass} & $99.90$ & $99.30$ & --- & No & Grad.\ as
 Dinomaly (CVPR'25) \citep{guo2025dinomaly} & $99.60$ & $98.40$ & $94.80$ & No & DINOv2 ViT-B (448$^2$) \\
 \midrule
 SSN (Paper, 5s) \citep{rolih2025supersimplenet} & $98.30$ & --- & $91.10$ & \textbf{Yes} & WRN-50-2 (256$^2$) \\
-SSN (Reprod., s42) & $98.21$ & $97.54$ & $91.32$ & \textbf{Yes} & WRN-50-2 (256$^2$) \\
-SSN + AN (s42) & $\mathbf{98.49}$ & $97.51$ & $91.24$ & \textbf{Yes} & \textbf{Zero extra params / test cost} \\
+SSN (Baseline, s42) & $98.21$ & $97.54$ & $91.32$ & \textbf{Yes} & WRN-50-2 (256$^2$) \\
+SSN + AN (Ours, s42) & $\mathbf{98.49}$ & $97.51$ & $91.24$ & \textbf{Yes} & \textbf{Zero extra params / test cost} \\
 \botrule
 \end{tabular*}
 \end{table}
@@ -126,7 +126,7 @@ Within the unified, fast, all-regime family represented by SuperSimpleNet, Adapt
 Because industrial inspection pipelines run under strict line-rate latency budgets, algorithmic gains must be weighed directly against parameter overhead, memory footprint, and wall-clock training and inference times. Table~\ref{tab:cost} reports hardware measurements profiled on our NVIDIA RTX 5070 Ti GPU (batch size 1, $256 \times 256$ input, 30 warm-up passes followed by 200 synchronized forward passes with GPU memory reset between models), paired with exact 300-epoch training wall-clock durations averaged over seeds 43 and 44.
 
 \begin{table}[htbp]
-\caption{Computational cost and efficiency comparison between SSN (Baseline) and SSN + Adaptive Noise on an NVIDIA RTX 5070 Ti GPU ($256 \times 256$ input). Inference latency and throughput are measured at batch size 1 over 200 synchronized runs; training times report mean 300-epoch wall-clock duration across seeds 43 and 44. Lower is better ($\downarrow$) for parameters, latency, VRAM, and training time; higher is better ($\uparrow$) for FPS.}\label{tab:cost}
+\caption{Computational cost and efficiency comparison between SSN (Baseline) and SSN + Adaptive Noise on an NVIDIA RTX 5070 Ti GPU ($256 \times 256$ input). Inference latency and throughput are measured at batch size 1 over 200 synchronized runs; training times report mean 300-epoch wall-clock duration across seeds 43 and 44. Lower is better ($\downarrow$) for parameters (Par.), latency (Lat.), VRAM, and 300-epoch training time (Scr = \texttt{screw}, Brush = \texttt{toothbrush}); higher is better ($\uparrow$) for FPS. SSN = SuperSimpleNet; AN = Adaptive Noise.}\label{tab:cost}
 \fontsize{6.6}{8.0}\selectfont
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lcccccc}
@@ -154,18 +154,18 @@ To move beyond aggregate scores and identify the mechanisms governing when Adapt
 Before settling on pure feature-space Adaptive Noise, we hypothesized three independent architectural extensions targeting hard structural defects on MVTec AD: (i) inserting a Convolutional Block Attention Module (CBAM) \citep{woo2018cbam} after feature adaptation to re-weight defect-relevant channels and spatial locations; (ii) adding a Soft Dice loss term ($\lambda_{\text{dice}} = 0.5$) alongside SuperSimpleNet's truncated $L_1$ and focal segmentation loss to sharpen small-defect mask overlap; and (iii) introducing Adaptive Noise into the synthetic anomaly generator. All variants were evaluated on the three hardest MVTec AD object categories (\texttt{screw}, \texttt{transistor}, and \texttt{pill}) under identical 300-epoch training with seed 42. Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation_subgroup}(a) summarize the ablation outcomes.
 
 \begin{table}[htbp]
-\caption{Controlled ablation study on the three hard MVTec AD categories (\texttt{screw}, \texttt{transistor}, \texttt{pill}; 300 epochs, seed 42). Values report the 3-category macro mean in percent (\%), with absolute percentage-point deltas relative to Baseline shown in parentheses. Higher is better ($\uparrow$) for all metrics.}\label{tab:ablation}
+\caption{Controlled ablation study on the three hard MVTec AD categories (\texttt{screw}, \texttt{transistor}, \texttt{pill}; 300 epochs, seed 42). Values report the 3-category macro mean in percent (\%), with absolute percentage-point deltas relative to SSN (Baseline) computed from unrounded values shown in parentheses. Higher is better ($\uparrow$) for all metrics; SSN = SuperSimpleNet, AN = Adaptive Noise.}\label{tab:ablation}
 \fontsize{6.6}{8.0}\selectfont
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lccccc}
 \toprule
 Variant & I-AUC & AP-det & P-AUC & AP-loc & AUPRO \\
 \midrule
-Baseline (SSN) & $94.87$ & $98.15$ & $97.70$ & $54.88$ & $93.58$ \\
+SSN (Baseline) & $94.87$ & $98.15$ & $97.70$ & $54.88$ & $93.58$ \\
 + CBAM \citep{woo2018cbam} & $60.52$\,($-34.35$) & $79.32$\,($-18.83$) & $84.99$\,($-12.72$) & $36.55$\,($-18.33$) & $66.33$\,($-27.26$) \\
 + Soft Dice ($\lambda{=}0.5$) & $85.68$\,($-9.19$) & $94.50$\,($-3.65$) & $97.55$\,($-0.15$) & $54.26$\,($-0.62$) & $92.78$\,($-0.80$) \\
 + ReZero-CBAM + AN & $95.19$\,($+0.32$) & $97.76$\,($-0.39$) & $\mathbf{97.84}$\,($+0.13$) & $\mathbf{55.86}$\,($+0.99$) & $93.53$\,($-0.06$) \\
-+ AN (\textbf{Ours}) & $\mathbf{97.12}$\,($+2.25$) & $\mathbf{99.03}$\,($+0.88$) & $97.71$\,($+0.00$) & $55.04$\,($+0.16$) & $\mathbf{93.70}$\,($+0.12$) \\
+SSN + AN (\textbf{Ours}) & $\mathbf{97.12}$\,($+2.25$) & $\mathbf{99.03}$\,($+0.88$) & $97.71$\,($+0.00$) & $55.04$\,($+0.16$) & $\mathbf{93.70}$\,($+0.12$) \\
 \botrule
 \end{tabular*}
 \end{table}
@@ -188,7 +188,7 @@ The negative results in Table~\ref{tab:ablation} are diagnostically illuminating
 Disaggregating our 15-category MVTec AD benchmark into its canonical semantic subgroups—10 rigid/structural \textit{Object} categories (\texttt{bottle}, \texttt{cable}, \texttt{capsule}, \texttt{hazelnut}, \texttt{metal\_nut}, \texttt{pill}, \texttt{screw}, \texttt{toothbrush}, \texttt{transistor}, \texttt{zipper}) and 5 stochastic \textit{Texture} categories (\texttt{carpet}, \texttt{grid}, \texttt{leather}, \texttt{tile}, \texttt{wood})—alongside our fully supervised KSDD2 ($N=246$) boundary experiment exposes a crisp structural pattern, summarized in Table~\ref{tab:subgroups} and Fig.~\ref{fig:ablation_subgroup}(b).
 
 \begin{table}[htbp]
-\caption{Subgroup performance on unsupervised MVTec AD (Object vs.\ Texture categories, seed 42) and supervision-regime boundary evaluation on fully supervised KSDD2 ($N=246$ labeled defective images, batch 16). Values are reported in percent (\%) as Baseline $\to$ Adaptive Noise ($\Delta$). Higher is better ($\uparrow$) for all metrics.}\label{tab:subgroups}
+\caption{Subgroup performance on unsupervised MVTec AD (Object vs.\ Texture categories, seed 42) and supervision-regime boundary evaluation on fully supervised KSDD2 ($N=246$ labeled defective images, batch 16). Values are reported in percent (\%) as SSN (Baseline) $\to$ SSN + AN (Ours) ($\Delta$), with deltas computed from unrounded values. Higher is better ($\uparrow$) for all metrics; Unsup.\ = unsupervised, Sup.\ = fully supervised.}\label{tab:subgroups}
 \fontsize{6.6}{8.0}\selectfont
 \setlength{\tabcolsep}{1.2pt}
 \begin{tabular*}{\textwidth}{@{}@{\extracolsep{\fill}}lcccc}
@@ -215,7 +215,7 @@ To ground our quantitative findings in concrete visual evidence, Fig.~\ref{fig:e
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/error_analysis_strip.png}
-\caption{Qualitative error and failure-case analysis comparing paired seed-43 models on MVTec AD. Columns show the RGB test input, ground-truth defect mask, SSN (Baseline) heatmap, and SSN + Adaptive Noise heatmap, with min-max normalized image anomaly scores printed beneath each prediction. Row 1 (\texttt{screw/scratch\_head/013.png}): Adaptive Noise recovers a fine metallic head scratch ($0.230 \to 0.377$). Row 2 (\texttt{tile/glue\_strip/011.png}): failure case where Adaptive Noise under-scores a faint translucent adhesive strip ($0.659 \to 0.523$). Row 3 (\texttt{toothbrush/defective/025.png}): marginal under-scoring ($0.814 \to 0.782$) on a low-sample category.}\label{fig:error_analysis}
+\caption{Qualitative error and failure-case analysis comparing paired seed-43 models on MVTec AD. Columns show the RGB test input, ground-truth defect mask, SSN (Baseline) heatmap, and SSN + Adaptive Noise (Ours) heatmap, with min-max normalized image anomaly scores printed beneath each prediction (higher score indicates stronger anomaly confidence). Row 1 (\texttt{screw/scratch\_head/013.png}): Adaptive Noise recovers a fine metallic head scratch ($0.230 \to 0.377$). Row 2 (\texttt{tile/glue\_strip/011.png}): failure case where Adaptive Noise under-scores a faint translucent adhesive strip ($0.659 \to 0.523$). Row 3 (\texttt{toothbrush/defective/025.png}): marginal under-scoring ($0.814 \to 0.782$) on a low-sample category.}\label{fig:error_analysis}
 \end{figure}
 
 Examining the three rows of Fig.~\ref{fig:error_analysis} clarifies the exact visual failure and recovery modes:

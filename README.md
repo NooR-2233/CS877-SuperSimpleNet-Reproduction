@@ -14,7 +14,7 @@ We implement **Adaptive Noise** inside `model/supersimplenet.py` (`use_adaptive_
 2. **Multi-Scale Perlin Mask Blending:** Blends one coarse Perlin octave (`[2^0, 2^2]`) and one fine Perlin octave (`[2^3, 2^5]`) at `0.5 / 0.5` weight to expose the model to both broad structural defects and pinpoint micro-cracks.
 
 ### Headline Results (3 Random Seeds: 42, 43, 44)
-| Category | Baseline I-AUROC (%) | + Adaptive Noise I-AUROC (%) | Delta | Std Reduction |
+| Category | SSN (Baseline) I-AUROC (%) | SSN + Adaptive Noise (Ours) I-AUROC (%) | Delta | Std Reduction |
 |---|---:|---:|---:|---:|
 | Screw | 89.55 ± 4.15 | **94.47 ± 2.07** | **+4.92 pp** (3/3 seeds) | -50.1% |
 | Tile | **99.66 ± 0.49** | 98.81 ± 0.82 | -0.85 pp | — |

@@ -1,3 +1,36 @@
+
+def _print_table1():
+    import pandas as _pd
+    from pathlib import Path as _Path
+    print("=== TABLE 1: FOUR-BENCHMARK BASELINE REPRODUCTION ===")
+    rows = []
+    p_mvtec = _Path("results_backup_all_four_datasets/results/superSimpleNet/mvtec/1/last.csv")
+    if p_mvtec.exists():
+        v = _pd.read_csv(p_mvtec)["I-AUROC"].mean() * 100
+        rows.append(("MVTec AD (15 cats)", "I-AUROC (%)", 98.30, v, v - 98.30))
+    p_sensum = _Path("results_backup_all_four_datasets/results/superSimpleNet/sensum/1.0/last.csv")
+    if p_sensum.exists():
+        v = _pd.read_csv(p_sensum)["I-AUROC"].mean() * 100
+        rows.append(("SensumSODF", "I-AUROC (%)", 98.00, v, v - 98.00))
+    for label, p_str in [
+        ("VisA (backup)", "results_backup_all_four_datasets/results/superSimpleNet/visa/1/last.csv"),
+        ("VisA (eval_res/mine)", "eval_res/mine/1/visa/last.csv"),
+    ]:
+        p = _Path(p_str)
+        if p.exists():
+            df = _pd.read_csv(p)
+            v = df["I-AUROC"].mean() * 100
+            pcb4 = df.loc[df["category"] == "pcb4", "I-AUROC"].values[0] * 100 if "category" in df.columns and (df["category"] == "pcb4").any() else float("nan")
+            rows.append((f"{label} [pcb4={pcb4:.2f}%]", "I-AUROC (%)", 93.60, v, v - 93.60))
+    p_ksdd2 = _Path("results_backup_all_four_datasets/results/superSimpleNet/ksdd2/246/last.csv")
+    if p_ksdd2.exists():
+        v = _pd.read_csv(p_ksdd2)["AP-det"].mean() * 100
+        rows.append(("KSDD2 (N=246, b16)", "AP-det (%)", 97.80, v, v - 97.80))
+    print(_pd.DataFrame(rows, columns=["Dataset", "Metric", "Paper (5s)", "Reprod.", "Gap"]).to_string(index=False, float_format=lambda x: f"{x:.2f}"))
+    print()
+
+_print_table1()
+
 import pandas as pd
 
 print("=== TABLE 2: MULTI-SEED VALIDATION (SEEDS 42, 43, 44) ===")
